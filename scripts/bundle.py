@@ -281,6 +281,19 @@ def main():
         require(not dest.exists(), "Use a fresh output directory")
         shutil.copyfile(archive, dest)
         print(revision, sha(dest.read_bytes()), dest.name, len(files), "files")
+        if "--installer" in sys.argv:
+            version = pkg["version"]
+            require("-rc." in version, "Review the installer profile before a stable release")
+            if WIN:
+                import windows_dist
+                installer = dest.with_suffix(".msi")
+                windows_dist.package(files, work, installer, version)
+            else:
+                import deb
+                installer = dest.parent / (folder + ".deb")
+                require(not installer.exists(), "Use a fresh output directory")
+                shutil.copyfile(deb.package(files, folder, version, work), installer)
+            print(revision, sha(installer.read_bytes()), installer.name)
 
 
 if __name__ == "__main__":

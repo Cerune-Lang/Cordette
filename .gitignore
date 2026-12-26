@@ -11,3 +11,4 @@ coverage/
 *.record.json
 .DS_Store
 *.cerupkg
+__pycache__/

@@ -1,32 +1,51 @@
-Cordette  •  v0.1.0-rc.1
+Cordette  •  v0.1.0-rc.2
 Discord リマインダー / Discord reminders
 
 1  デモを開く
-   Windows は ZIP をすべて展開し、Cordette.cmd をダブルクリックします。
-   Linux は tar.gz を展開し、そのフォルダーの端末で ./Cordette.sh を実行します。
-   表示された URL を自分のブラウザで開きます。約2分で架空の投稿を確認できます。
-   URL は予約を操作する鍵を含みます。端末とアドレスバーは共有画像から外してください。
+   Windows x64  MSI を実行し、スタートメニューの Cordette RC を開きます。
+   WebView2 ランタイムが必要です。ウィンドウを閉じると予約処理も終了します。
+   Ubuntu 24.04 x64  ダウンロード先で次のコマンドを実行します。
+   sudo apt install ./Cordette-v0.1.0-rc.2-linux-x64.deb
+   アプリ一覧の Cordette RC または一般ユーザーの端末で cordette-rc を実行します。
+   展開版  ZIP または tar.gz をすべて展開し、Windows は Cordette.cmd、
+   Linux は展開先で ./Cordette.sh を実行します。
 
-2  自分のテストサーバーを使う
-   この版はテスト向けです。許可を得たサーバーとテスト用 Bot を用意してください。
-   手順 https://github.com/Cerune-Lang/Cordette/blob/v0.1.0-rc.1/docs/operations.ja.md
-   秘密情報管理ツールで、起動する端末にだけ値を渡します。鍵やトークンは手元で管理します。
-   Check    CORDETTE_RC_TOKEN_MINT と CORDETTE_RC_CHECK_GUILD で投稿先を確認
-   Live     同じトークンと CORDETTE_RC_STORAGE_KEY で起動。画面で Bot を登録してから起動
-   Backup   予約を暗号化したままコピー。復元時には元の保存用鍵が必要
-   Windows は .cmd、Linux は .sh を使います。終了は Ctrl+C です。
+   Ubuntu と展開版では端末の URL をブラウザで開き、終了時は端末で Ctrl+C を押します。
+   URL は管理用キーを含みます。端末とアドレスバーは共有画像から外してください。
+   デモでは約2分で架空の投稿を確認できます。データは終了時に消えます。
+
+2  許可を得たテストサーバーを使う
+   https://github.com/Cerune-Lang/Cordette/blob/v0.1.0-rc.2/docs/operations.ja.md
+   秘密情報管理ツールで起動するプロセスにだけ環境変数を渡します。
+   Check  CORDETTE_RC_TOKEN_MINT と CORDETTE_RC_CHECK_GUILD で投稿先を確認
+   Live   同じトークンと CORDETTE_RC_STORAGE_KEY で起動。画面で Bot を登録してから起動
+   Backup 予約と履歴を複製。復元には元の保存用鍵が必要
+
+   Windows のインストール先は %LOCALAPPDATA%\Programs\Cordette RC です。
+   設定を渡して Cordette.exe を起動し、「接続を確認」「Bot を管理」を選びます。
+   端末からは Check.cmd、Live.cmd、Backup.cmd を使います。
+   Ubuntu は /opt/cordette-rc に入り、/usr/bin/cordette-rc から起動できます。
+   cordette-rc check、cordette-rc live、cordette-rc backup を使います。
+   Linux 展開版は ./Check.sh、./Live.sh、./Backup.sh を使います。
 
 3  更新する
-   Bot とアプリを停止し Backup を実行します。次の版は新しいフォルダーに展開します。
-   データの保存先はホームの .cordette-rc です。保存用鍵はデータと異なる場所で保管します。
-   旧版に戻すときは、運用手順で予約と送信履歴の照合方法を確認してください。
+   Bot を停止して送信完了を待ち、デモに戻って「バックアップ」を選ぶか、
+   端末版の終了後に Backup を実行します。保存用鍵はデータと異なる場所に保管します。
+   アンインストール後もホームの .cordette-rc に予約とバックアップが残ります。
+   rc.1 展開版へ戻すときは、運用手順で更新前の複製の復元と投稿の照合方法を確認してください。
 
-Windows  •  Extract the whole ZIP and open Cordette.cmd.
-Linux    •  Extract the archive and run ./Cordette.sh from that folder.
-Open the private URL in your browser. The demo uses fictional reminders and resets on exit.
-Keep the address private. Press Ctrl+C to stop. Check verifies access. Live can post to Discord.
-Stop all bots and exit before using Backup and updating into a new folder. Keep your key safe.
-Access, setup and recovery
-https://github.com/Cerune-Lang/Cordette/blob/v0.1.0-rc.1/docs/operations.en.md
+Windows  •  Run the MSI, then open Cordette RC from Start (WebView2 Runtime required).
+Closing the window stops the scheduler. For the portable ZIP, extract all and open Cordette.cmd.
+Ubuntu   •  Install the .deb using the command above. Run cordette-rc or choose Cordette RC
+from the applications menu. For the portable tar.gz, extract all and run ./Cordette.sh.
+On Ubuntu and in portable editions open the private URL in your browser. Keep the link secret.
+Press Ctrl+C in the terminal to stop. The demo uses fictional reminders and resets on exit.
+
+Pass secrets through a secret manager to the launch process only. Start Cordette.exe from
+the installation folder with those settings or use the terminal commands listed above.
+Check verifies access. Live can post to Discord. Stop bots and back up before updating.
+Uninstalling leaves reminders and backups in .cordette-rc under your home directory.
+Keep the storage key separately. For setup and rollback to portable rc.1 see
+https://github.com/Cerune-Lang/Cordette/blob/v0.1.0-rc.2/docs/operations.en.md
 
 The runtime folder includes Cerune, Node.js and their license notices.
