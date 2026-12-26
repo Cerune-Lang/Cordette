@@ -1,11 +1,11 @@
-Cordette  •  v0.1.0-rc.6
+Cordette  •  v0.1.0-rc.7
 Discord リマインダー / Discord reminders
 
 1  ホームを開く
    Windows 11 x64  MSI を実行し、スタートメニューの Cordette RC を開きます。
    WebView2 ランタイムが必要です。初期設定ではウィンドウを閉じると予約処理も終了します。
    Ubuntu 24.04 x64  ダウンロード先で次のコマンドを実行します。
-   sudo apt install ./Cordette-v0.1.0-rc.6-linux-x64.deb
+   sudo apt install ./Cordette-v0.1.0-rc.7-linux-x64.deb
    アプリ一覧の Cordette RC を選ぶか、一般ユーザーの端末で cordette-rc を実行します。
    展開版  ZIP または tar.gz をすべて展開し、Windows は Cordette.cmd、
    Linux は展開先で ./Cordette.sh を実行します。
@@ -37,6 +37,7 @@ Discord リマインダー / Discord reminders
    予約の処理も自動で始めるには、「Bot を管理」で予約を開き、投稿先と日時を確認してから
    「前回稼働していた Bot を次回の起動時に再開」をオンにして保存します。
    次回の通常起動時に、稼働していた登録の投稿権限を確認します。予定から5分未満の未送信分も対象です。
+   「再開待ち」「再開確認中」の Bot は「停止する」で再開を取り消せます。
    再開する登録から外すには、終了前に「停止する」を押します。「結果不明」の回は Discord で確認します。
 
    Windows の MSI 版ではトレイのアイコン、起動時にウィンドウを隠す設定、デスクトップ通知も選べます。
@@ -56,8 +57,8 @@ Discord リマインダー / Discord reminders
    「バックアップと復元」で対象を選び、「復元する」を押します。現在のデータは復元前に退避されます。
    過去分と再試行待ちは保留になります。Discord の投稿と照合し、トークンと次回日時を確認してください。
 
-   環境変数での起動、rc.5 展開版への戻し方、データの削除については運用手順をご覧ください。
-   https://github.com/Cerune-Lang/Cordette/blob/v0.1.0-rc.6/docs/operations.ja.md
+   環境変数での起動、rc.6 展開版への戻し方、データの削除については運用手順をご覧ください。
+   https://github.com/Cerune-Lang/Cordette/blob/v0.1.0-rc.7/docs/operations.ja.md
 
 1  Open Home
    Windows 11 x64  Run the MSI and choose Cordette RC in Start. WebView2 is required.
@@ -91,6 +92,7 @@ Discord リマインダー / Discord reminders
    To resume posting, open reminders in Bot を管理, check channels and dates, then enable
    前回稼働していた Bot を次回の起動時に再開 and save. The next normal launch checks permissions for
    previously running registrations. Unsent posts less than five minutes late are eligible.
+   During 再開待ち (queued) or 再開確認中 (checking), press 停止する to cancel the restart.
    Choose 停止する before exiting to leave a bot stopped. For 結果不明, check Discord before rescheduling.
 
    With the Windows MSI, you can show a tray icon, hide the window at startup and enable notifications.
@@ -110,7 +112,7 @@ Discord リマインダー / Discord reminders
    Open バックアップと復元, select the folder and choose 復元する. Cordette copies the current database
    first. Overdue reminders and pending retries are paused. Review Discord posts, tokens and next dates.
 
-   For environment settings, rollback to portable rc.5 and data removal see
-   https://github.com/Cerune-Lang/Cordette/blob/v0.1.0-rc.6/docs/operations.en.md
+   For environment settings, rollback to portable rc.6 and data removal see
+   https://github.com/Cerune-Lang/Cordette/blob/v0.1.0-rc.7/docs/operations.en.md
 
 The runtime folder includes Cerune, Node.js and their license notices.

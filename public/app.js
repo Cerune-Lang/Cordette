@@ -277,12 +277,12 @@ function render() {
   $('filter').replaceChildren();
   if (day) $('filter').append(button(day+' のみ表示　×',()=>{day='';render();}));
   const rows=list().filter(r=>!day || r.due && date(r.due)===day);
-  $('cards').replaceChildren(...(rows.length ? rows.map(card) :
+  $('cards').replaceChildren(...(rows.length ? rows.map(r=>card(r,busy)) :
     [node('p',day ? 'この日の予定はありません。' : tab==='plans' ? 'ここに予約が表示されます。':'まだ送信履歴はありません。','empty')]));
   drawCalendar();
 }
 
-function card(r) {
+function card(r,busy) {
   const box=node('article');
   const when=node('div',null,'when');
   const whenText=r.due ? stamp(r.due) : '';
@@ -300,7 +300,7 @@ function card(r) {
         change({op:'delete',bot:current,id:r.id,revision:r.revision},'予約を削除しました');
       }
     }));
-    if (pending.size) meta.querySelectorAll('button').forEach(el=>el.disabled=true);
+    if (busy) meta.querySelectorAll('button').forEach(el=>el.disabled=true);
   } else {
     const labels={sent:'送信済み',demo:'デモ完了',expired:'期限切れ',waiting:'再試行待ち',cancelled:'送信前に停止',failed:'送信失敗',uncertain:'結果不明',sending:'送信中'};
     const ok=['sent','demo'].includes(r.status);
