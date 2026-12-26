@@ -4,12 +4,12 @@
 
 ## Choose a launcher
 
-On the [v0.1.0-rc.6](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.6) release page, check the filenames and SHA-256 checksums. The packages include Cerune and Node.js. The controls are in Japanese.
+On the [v0.1.0-rc.7](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.7) release page, check the filenames and SHA-256 checksums. The packages include Cerune and Node.js. The controls are in Japanese.
 
 | Platform | Open Home | Exit |
 | --- | --- | --- |
-| Windows 11 x64 | Run `Cordette-v0.1.0-rc.6-windows-x64.msi`, then choose **Cordette RC** in Start. The app installs for your Windows account and uses WebView2. | Close the window. If you enabled closing to the tray, right-click the icon and choose **終了**. |
-| Ubuntu 24.04 x64 | In the download directory, run `sudo apt install ./Cordette-v0.1.0-rc.6-linux-x64.deb`. Open **Cordette RC** from Applications or run `cordette-rc` as your regular user. | Press Ctrl+C in the terminal. |
+| Windows 11 x64 | Run `Cordette-v0.1.0-rc.7-windows-x64.msi`, then choose **Cordette RC** in Start. The app installs for your Windows account and uses WebView2. | Close the window. If you enabled closing to the tray, right-click the icon and choose **終了**. |
+| Ubuntu 24.04 x64 | In the download directory, run `sudo apt install ./Cordette-v0.1.0-rc.7-linux-x64.deb`. Open **Cordette RC** from Applications or run `cordette-rc` as your regular user. | Press Ctrl+C in the terminal. |
 | Portable | Extract the entire ZIP or tar.gz into a fresh folder. Run `.\Cordette.cmd` on Windows or `./Cordette.sh` on Linux. | Press Ctrl+C in the terminal. |
 
 On Ubuntu and in portable editions, open the private URL from the terminal in your browser. Closing the tab leaves the scheduler running. The management screen runs on `127.0.0.1:47821`. Anyone with access to the machine and the URL can change reminders. Use a trusted personal account, keep port forwarding off and omit the terminal and address bar from screenshots.
@@ -198,9 +198,9 @@ Registrations and reminders stay until deleted. Cordette retains the latest 200 
 
 ## Update and uninstall
 
-**To upgrade from rc.5**, stop all bots, wait for pending deliveries and create a password-protected backup using **バックアップと復元**. Keep the entire backup folder, quit Cordette and install the update. The RC keeps your existing database and OS credentials. The first launch and first start of each bot remain manual.
+**To upgrade from rc.6**, stop all bots, wait for pending deliveries and create a password-protected backup using **バックアップと復元**. Keep the entire backup folder, quit Cordette and install the update. The update keeps your preferences, database and OS credentials. Review the dates and channels before starting the bots you stopped for the upgrade.
 
-**To return to [portable rc.5](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.5)**, reset app preferences in rc.6, stop all bots and quit. Move the entire current `.cordette-rc` folder aside. Create an empty `.cordette-rc` and copy in the pre-update `reminders.sqlite`. Open **Bot を管理** from Home in rc.5. Check Discord for posts since the backup and adjust the next dates before starting any bots.
+**To return to [portable rc.6](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.6)**, reset app preferences in rc.7, stop all bots and quit. Move the entire current `.cordette-rc` folder aside. Create an empty `.cordette-rc` and copy in the pre-update `reminders.sqlite`. Open **Bot を管理** from Home in rc.6. Check Discord for posts since the backup and adjust the next dates before starting any bots.
 
 **To uninstall**, turn off **ログイン時に Cordette を起動** in the installed app, save and exit Cordette. Remove **Cordette RC** from Installed apps on Windows, run `sudo apt remove cordette-rc` on Ubuntu or delete the extracted portable folder. App settings, reminders and backups remain under `.cordette-rc`. The system credential store retains saved keys and tokens. Check your recovery needs before removing unused data and credentials.
 

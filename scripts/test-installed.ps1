@@ -108,6 +108,19 @@ const load = name => import(pathToFileURL(join(process.argv[2], 'lib', name + '.
 const { installed } = await load('edition');
 const { dir } = installed();
 assert.equal(dir, join(import.meta.dirname, '.cordette-rc'));
+const { AppSettings } = await load('settings');
+const prefs = new AppSettings({dir, folder: '.cordette-rc'});
+const before = await prefs.manage({op:'settings'});
+if (process.argv[3] === 'seed') {
+  assert.equal(before.values.theme, 'lilac');
+  await prefs.manage({op:'save-settings', revision:before.revision,
+    values:{...before.values, theme:'sky', dailyBackup:true}});
+}
+const after = await prefs.manage({op:'settings'});
+assert.equal(after.values.theme, 'sky');
+assert.equal(after.values.dailyBackup, true);
+assert.equal(after.values.restoreBots, false);
+assert.equal(after.warning, null);
 const { Runtime } = await load('runtime');
 const { Demo, seed } = await load('demo');
 const snapshot = join(import.meta.dirname, 'expected.json');
@@ -129,16 +142,16 @@ try {
     Write-Host 'Install the previous release and seed fictional reminders'
     Invoke-CordetteCheck $msi ('/i "{0}" /qn /norestart' -f $old.FullName)
     $remove = $old
-    Assert-CordetteInstall '0.1.5' '0.1.0-rc.5'
+    Assert-CordetteInstall '0.1.6' '0.1.0-rc.6'
     Invoke-CordetteCheck $node ('"{0}" "{1}" seed' -f $probe, $app)
-    Write-Host 'Upgrade and verify the reminders'
+    Write-Host 'Upgrade and verify reminders and preferences'
     Invoke-CordetteCheck $msi ('/i "{0}" /qn /norestart' -f $new.FullName)
     $remove = $new
-    Assert-CordetteInstall '0.1.6' '0.1.0-rc.6'
+    Assert-CordetteInstall '0.1.7' '0.1.0-rc.7'
     Invoke-CordetteCheck $node ('"{0}" "{1}" verify' -f $probe, $app)
     Write-Host 'Reject a downgrade and verify the reminders again'
     Invoke-CordetteCheck $msi ('/i "{0}" /qn /norestart' -f $old.FullName) @(1603, 1638)
-    Assert-CordetteInstall '0.1.6' '0.1.0-rc.6'
+    Assert-CordetteInstall '0.1.7' '0.1.0-rc.7'
     Invoke-CordetteCheck $node ('"{0}" "{1}" verify' -f $probe, $app)
     $beforeRemoval = (Get-FileHash -LiteralPath $database).Hash
 
@@ -225,7 +238,7 @@ check(send('delete').ok === true);
     try {
         if ($remove) {
             Write-Host 'Uninstall and check the saved data'
-            if ((Get-CordetteVersion) -eq '0.1.5') { $remove = $old }
+            if ((Get-CordetteVersion) -eq '0.1.6') { $remove = $old }
             Invoke-CordetteCheck $msi ('/x "{0}" /qn /norestart' -f $remove.FullName)
             if ((Get-CordetteVersion) -or (Test-Path -LiteralPath $shortcut)) {
                 throw 'Uninstall left an application registration or shortcut.'

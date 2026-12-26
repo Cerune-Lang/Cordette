@@ -4,12 +4,12 @@
 
 ## 起動方法を選ぶ
 
-配布ページ [v0.1.0-rc.6](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.6) でファイル名と SHA-256 を確認します。Cerune と Node.js は同梱しています。
+配布ページ [v0.1.0-rc.7](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.7) でファイル名と SHA-256 を確認します。Cerune と Node.js は同梱しています。
 
 | 環境 | ホームを開く | 終了する |
 | --- | --- | --- |
-| Windows 11 x64 | `Cordette-v0.1.0-rc.6-windows-x64.msi` を実行し、スタートメニューの「Cordette RC」を選ぶ。現在のユーザー用にインストールされ、WebView2 で開く | 通常はウィンドウを閉じる。トレイに残す設定ではアイコンを右クリックして「終了」 |
-| Ubuntu 24.04 x64 | ダウンロード先で `sudo apt install ./Cordette-v0.1.0-rc.6-linux-x64.deb` を実行。一般ユーザーでアプリ一覧の「Cordette RC」または `cordette-rc` を使う | 端末で Ctrl+C |
+| Windows 11 x64 | `Cordette-v0.1.0-rc.7-windows-x64.msi` を実行し、スタートメニューの「Cordette RC」を選ぶ。現在のユーザー用にインストールされ、WebView2 で開く | 通常はウィンドウを閉じる。トレイに残す設定ではアイコンを右クリックして「終了」 |
+| Ubuntu 24.04 x64 | ダウンロード先で `sudo apt install ./Cordette-v0.1.0-rc.7-linux-x64.deb` を実行。一般ユーザーでアプリ一覧の「Cordette RC」または `cordette-rc` を使う | 端末で Ctrl+C |
 | 展開版 | ZIP または tar.gz 全体を新しいフォルダーに展開。Windows は `.\Cordette.cmd`、Linux は `./Cordette.sh` を実行 | 端末で Ctrl+C |
 
 Ubuntu と展開版では端末に表示された URL をブラウザで開きます。タブを閉じても予約の処理は続きます。管理画面は `127.0.0.1:47821` で開きます。同じ端末で URL を知る人は予約を変更できるため、ポート転送を避け、信頼できる個人用アカウントで使います。端末の表示とアドレスバーを共有画像から外してください。
@@ -198,9 +198,9 @@ Bot トークンとアプリ設定は元の端末に残ります。移行先で�
 
 ## 更新とアンインストール
 
-**rc.5 から更新するとき**は、Bot を停止して送信完了を待ち、「バックアップと復元」からパスワード付きのバックアップを作成します。フォルダーを丸ごと保管し、Cordette を終了してから更新します。rc.6 は同じ予約データと OS に保存した鍵を使います。初回の起動と Bot の再開は手動です。
+**rc.6 から更新するとき**は、Bot を停止して送信完了を待ち、「バックアップと復元」からパスワード付きのバックアップを作成します。フォルダーを丸ごと保管し、Cordette を終了してから更新します。rc.7 はアプリ設定、予約データ、OS に保存した鍵を引き継ぎます。更新前に停止した Bot は、更新後に予約日時と投稿先を確認してから起動します。
 
-**[rc.5 展開版](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.5) に戻すとき**は、rc.6 で「アプリ設定」を初期値に戻し、すべての Bot を停止してからアプリを終了します。現在の `.cordette-rc` を丸ごと退避し、空の `.cordette-rc` に更新前の `reminders.sqlite` をコピーします。rc.5 のホームから「Bot を管理」を開きます。バックアップ以降の投稿を Discord と照合し、次回日時を調整してから起動してください。
+**[rc.6 展開版](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.6) に戻すとき**は、rc.7 で「アプリ設定」を初期値に戻し、すべての Bot を停止してからアプリを終了します。現在の `.cordette-rc` を丸ごと退避し、空の `.cordette-rc` に更新前の `reminders.sqlite` をコピーします。rc.6 のホームから「Bot を管理」を開きます。バックアップ以降の投稿を Discord と照合し、次回日時を調整してから起動してください。
 
 **アンインストールするとき**は、インストール版の「アプリ設定」で「ログイン時に Cordette を起動」をオフにして保存します。アプリを終了し、Windows の「インストールされているアプリ」で「Cordette RC」を削除するか、Ubuntu で `sudo apt remove cordette-rc` を実行します。展開版は展開したフォルダーを削除します。アプリ設定、予約、バックアップは `.cordette-rc` に、保存用鍵とトークンは OS の資格情報ストアに残ります。利用を終えるときは復元の必要があるか確認してから、不要なデータと資格情報を削除します。
 
