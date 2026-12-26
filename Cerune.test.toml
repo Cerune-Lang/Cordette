@@ -96,3 +96,27 @@ args = ["0", "9223372036854775808", "0"]
 [tests.integer-overflow.expect]
 termination = "normal"
 stdout = "-2\n"
+
+[tests.discord-batch]
+target = "discord"
+routes = ["hir", "mir", "ssa", "vm"]
+stdin = "C 0 0 0 3072 0 0 0 0 0 0\nC 5 0 0 3072 0 0 0 0 0 2048\nR 01\nR 11\nM @here\nM ok\nend\n"
+[tests.discord-batch.expect]
+termination = "normal"
+stdout = "true\nfalse\ntrue\nfalse\nfalse\ntrue\nend\n"
+
+[tests.discord-short]
+target = "discord"
+routes = ["hir", "mir", "ssa", "vm"]
+stdin = "C 0 0 0 3072 0 0 0 0 0\nend\n"
+[tests.discord-short.expect]
+termination = "normal"
+stdout = ""
+
+[tests.discord-truncated]
+target = "discord"
+routes = ["hir", "mir", "ssa", "vm"]
+stdin = "R 01\n"
+[tests.discord-truncated.expect]
+termination = "normal"
+stdout = "true\n"

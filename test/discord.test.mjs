@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { DiscordClient, permitsContent } from '../adapters/discord/client.mjs';
+import { runProject } from '../lib/cerune.mjs';
 import { Discord } from '../lib/discord.mjs';
 
 const token = 'fake-token';
@@ -243,4 +245,61 @@ test('the local request ceiling includes preflight calls and expires after a sec
   assert.ok(calls.every(call => call.method === 'GET'));
   now += 1000;
   assert.deepEqual(await client.send(token, payload), { id: '6' });
+});
+
+test('a failed or incomplete policy batch prevents the POST', async () => {
+  for (const reply of [null,'','true\n','true\nend\n','true\nfalse\ntrue\ntrue\ntrue\nend\n',
+    'true\nfalse\ntrue\nBAD\nend\n','true\nfalse\ntrue\nfalse\nend\nextra\n']) {
+    const { fetch, calls } = fixture();
+    const client = new DiscordClient({fetch,evaluate:async () => {
+      if (reply === null) throw new Error('secret');
+      return reply;
+    }});
+    await assert.rejects(client.send(token,payload),checkError('policy-unavailable'));
+    assert.equal(calls.filter(call => call.method === 'POST').length,0);
+  }
+});
+
+test('only numeric masks and flags enter a single batch for a large server', async () => {
+  const {fetch, data} = fixture();
+  const n = 500;
+  data['/guilds/1/channels'] = Array.from({length:n},(_,i) =>
+    channel(String(50000+i),rule('3',0,i%2 ? 2048 : 0)));
+  let batches = 0;
+  const client = new DiscordClient({fetch,evaluate:input => {
+    batches++;
+    assert.doesNotMatch(input,/secret|channel|fake-token|50000|@everyone/);
+    assert.equal(input.split('\n').length,n+5);
+    return runProject('discord', [], input);
+  }});
+  const { channels } = await client.discover(token, '1');
+  assert.equal(batches,1);
+  assert.equal(channels.length,250);
+  assert.equal(channels.at(-1).id,'50498');
+});
+
+test('member and server restrictions survive reordering and high permission bits', async () => {
+  const {client,data} = fixture();
+  data['/guilds/1'].roles.push({id:'7',name:'group',permissions:'0',mentionable:true});
+  data['/guilds/1/members/2'].roles.push('7');
+  const mix=[rule('1',0,2048),rule('7',0,2048),rule('3',2048,0),rule('9',0,3072)];
+  data['/guilds/1/channels'] = [channel('5',...mix),channel('6',...mix.toReversed()),
+    channel('10',...mix,rule('2',0,2048,1))];
+  data['/guilds/1'].roles[1].permissions=String(1n<<80n);
+  assert.deepEqual((await client.discover(token,'1')).channels.map(c=>c.id),['5','6']);
+  data['/guilds/1/members/2'].pending=true;
+  data['/guilds/1'].owner_id='2';
+  assert.deepEqual((await client.discover(token,'1')).channels,[]);
+});
+
+test('message shape checks never forward the original text, IDs or extra records', async () => {
+  for (const [content,expected] of [['連絡\n@EVERYONE',false],['<@&123456>',false],
+    ['桜\nM @he\nre\nend',true],['<@!123456>',false],['<@&123456',true]]) {
+    const allowed = await permitsContent(input => {
+      assert.doesNotMatch(input,/桜|連絡|123456/);
+      assert.equal(input.split('\n').length,3);
+      return runProject('discord', [], input);
+    },content);
+    assert.equal(allowed,expected);
+  }
 });

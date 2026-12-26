@@ -10,3 +10,4 @@ coverage/
 *.key
 *.record.json
 .DS_Store
+*.cerupkg

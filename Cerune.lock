@@ -1,0 +1,23 @@
+{
+  "schema": "cerune-local-dependencies-v1",
+  "dependencies": {
+    "discord": "packages/discord"
+  },
+  "packages": {
+    "packages/discord": {
+      "name": "discord",
+      "version": "0.1.0",
+      "manifest_sha256": "3ec35db4c761645d32fff7e26514206a12384d95f9395db888339b2429dfae88",
+      "dependencies": {},
+      "libraries": {
+        "messages": "packages/discord/src/messages.ceru",
+        "permissions": "packages/discord/src/permissions.ceru"
+      }
+    }
+  },
+  "sources": {
+    "packages/discord/src/messages.ceru": "e2c0ad7a8d2f1b6391b74eda30483b649603f66fb65ca56e3d71822eca4658f6",
+    "packages/discord/src/permissions.ceru": "6f9b84c1262dc197b48146fb6cd990bf5a8e38f8f2011b0121ee39d37a76b6aa"
+  },
+  "imports": {}
+}

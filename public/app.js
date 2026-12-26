@@ -25,6 +25,7 @@ const errors = {
   'invalid-session':'起動した端末に表示された URL から開き直してください。',
   'unauthorized':'Bot の認証情報を確認してください。','forbidden':'Bot がサーバーに参加しているか、権限も確認してください。',
   'rate-limited':'Discord の制限により待機中です。','stale':'予約に新しい変更があります。一覧から開き直してください。',
+  'policy-unavailable':'投稿先の判定に失敗しました。Cerune の設定とライブラリの版を確認してください。',
   'scheduler-unavailable':'時刻を計算できません。Cerune の設定を確認してください。',
   'busy':'処理中です。少し待ってからやり直してください。','network':'Discord に接続できませんでした。',
   'interrupted':'送信中に終了しました。','timeout':'通信の時間上限に達しました。',
