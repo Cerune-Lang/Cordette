@@ -1,0 +1,29 @@
+# Start and stop the desktop demo from Cerune
+
+[日本語](README.md)
+
+The Windows release uses [Cordette.exe](../../windows/Cordette.cs) to start the server. This experiment gives that job to a [Cerune application](src/demo.ceru). While the server is running, the [test driver](../../scripts/smoke.mjs) reads fictional reminders and requests a restart.
+
+## Run on Windows
+
+1. Download the [RC3 Windows ZIP](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.3). Check it against `SHA256SUMS` on the same page and extract it under `target`.
+2. Build [Cerune with child process startup notifications](https://github.com/Cerune-Lang/Cerune/pull/661). The example uses a sibling Cerune checkout built with `cargo build --locked --bin cerune`.
+3. From the Cordette root, run the following in PowerShell.
+
+```powershell
+$kit = 'target/Cordette-v0.1.0-rc.3-windows-x64'
+& "$kit/runtime/node.exe" scripts/smoke.mjs $kit --session ../Cerune/target/debug/cerune.exe
+```
+
+After the usual distribution checks, the test starts the demo twice per route. Look for `Verified demo restart and shutdown` for HIR, MIR, SSA and VM, followed by `Cordette demo smoke check passed.`
+
+| Action | Expected result |
+| --- | --- |
+| The app writes `DEMO` and LF, then waits for the first line | The loopback address arrives within 20 seconds in at most 80 bytes including LF |
+| The driver queries the server | 403 without a key. The current key returns 200, two fictional bots and four reminders |
+| The driver requests a restart | The app closes stdin and collects exit code 0 and the output. The next server rejects the old key |
+| The driver closes its input | The app finishes collecting the second server |
+
+[The project permits](Cerune.permissions.toml) a single target named `demo`. The driver registers the extracted Node.js executable and passes only Windows system directory variables. The address contains an ephemeral key. Use the command above so the driver keeps it on private pipes. Logs show only the route and check results.
+
+Each server has a 30-second lifetime limit. Long-running operation, live credentials and the window remain with the release app. The kit uses Cerune 0.12.0 for scheduling. The development compiler runs this experiment.

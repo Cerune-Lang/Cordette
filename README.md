@@ -53,6 +53,8 @@ cerune project run sample --manifest Cerune.toml --allow-read .
 cerune project run desktop --manifest Cerune.toml --allow-read . --route vm -- demo live ready
 ```
 
+Windows では[開発版 Cerune からデモを起動する試験](experiments/desktop-session/README.md)で、再起動時の接続確認と終了処理を4経路で比べられます。
+
 ソースからは架空の Bot を使ったデモを起動できます。Node.js 24 以降と [Cerune 0.12.0](https://github.com/Cerune-Lang/Cerune/releases/tag/v0.12.0) を用意し、`cerune` を PATH に追加するか、`CERUNE_BIN` に実行ファイルの絶対パスを指定してください。
 
 ```sh

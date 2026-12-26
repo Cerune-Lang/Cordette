@@ -1,0 +1,4 @@
+schema = 1
+
+[run.demo]
+process-targets = ["demo"]

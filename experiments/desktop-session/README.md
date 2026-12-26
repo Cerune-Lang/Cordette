@@ -1,0 +1,29 @@
+# デモを Cerune から起動して終了する
+
+[English](README.en.md)
+
+Windows の配布版では [Cordette.exe](../../windows/Cordette.cs) がデモ用サーバーを起動します。この試験では [Cerune のアプリ](src/demo.ceru) がその役を担当します。サーバーが動いている間に [テスト](../../scripts/smoke.mjs) が架空の予約を読み、再起動を依頼します。
+
+## Windows で試す
+
+1. [RC3 の Windows ZIP](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.3) をダウンロードし、同じページの `SHA256SUMS` と照合して `target` に展開します。
+2. [子プロセスの起動通知に対応した Cerune](https://github.com/Cerune-Lang/Cerune/pull/661) をビルドします。次の例では Cordette と同じ親フォルダーに Cerune を置き、Cerune で `cargo build --locked --bin cerune` を実行しています。
+3. Cordette のルートから PowerShell で実行します。
+
+```powershell
+$kit = 'target/Cordette-v0.1.0-rc.3-windows-x64'
+& "$kit/runtime/node.exe" scripts/smoke.mjs $kit --session ../Cerune/target/debug/cerune.exe
+```
+
+通常の配布試験に続いて、HIR・MIR・SSA・VM ごとにデモを2回起動します。成功すると各経路の `Verified demo restart and shutdown` と最後に `Cordette demo smoke check passed.` が表示されます。
+
+| 操作 | 確認する結果 |
+| --- | --- |
+| アプリが標準入力に `DEMO` と改行を書き、先頭行を待つ | 20秒以内にループバックの接続先が届く。上限は改行を含む80バイト |
+| テストがサーバーに接続する | キーなしは 403。今回のキーでは 200 と架空の Bot 2件、予約4件 |
+| 再起動を依頼する | アプリが標準入力を閉じ、終了コード0と出力を回収する。次のサーバーは前回のキーを拒否する |
+| テストの入力を閉じる | 2回目のサーバーも終了し、回収が完了する |
+
+[許可する名前](Cerune.permissions.toml)は `demo` です。テストは展開先の Node.js をその名前で登録し、Windows のシステムディレクトリに関する環境変数だけを渡します。接続先は一時キーを含むため、入出力をパイプでつなぐ上記のコマンドを使ってください。記録に残すのは経路と検査結果だけです。
+
+子の制限時間は起動から30秒です。長時間の稼働、実際の Bot の認証、ウィンドウの表示は配布版の担当です。展開版の Cerune 0.12.0 はデモの予約処理に使い、開発版はこのプロジェクトの実行に使います。

@@ -1,7 +1,8 @@
 // Run with the extracted kit's own Node and Cerune, without live credentials.
 import { spawn } from 'node:child_process';
-import { mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { get } from 'node:http';
+import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -12,14 +13,17 @@ function check(ok) {
 }
 
 // Accept only the demo server's exact loopback address. Keep its fragment in memory.
+function parseAddress(line) {
+  const match = /^http:\/\/127\.0\.0\.1:([1-9]\d{0,4})\/#([\w-]{43})$/.exec(line);
+  check(match);
+  const port = Number(match[1]);
+  check(port > 1023 && port <= 65535);
+  return { port, key: match[2] };
+}
+
 async function session(stdout, signal) {
   for await (const line of createInterface({ input: stdout, signal })) {
-    const match = /^http:\/\/127\.0\.0\.1:([1-9]\d{0,4})\/#([\w-]{43})$/.exec(line);
-    if (match) {
-      const port = Number(match[1]);
-      check(port > 1023 && port <= 65535);
-      return { port, key: match[2] };
-    }
+    if (line.startsWith('http://')) return parseAddress(line);
   }
   throw new Error(stage);
 }
@@ -38,7 +42,74 @@ function read(port, path, signal, key) {
   });
 }
 
-async function verify(root, home) {
+// Optional Windows development test. Only the demo server runs inside the kit.
+async function verifySessions(root, home, compiler) {
+  check(process.platform === 'win32');
+  const project = fileURLToPath(new URL('../experiments/desktop-session/', import.meta.url));
+  const env = {};
+  for (const name of ['SystemRoot', 'WINDIR']) if (process.env[name]) env[name] = process.env[name];
+  const config = join(home, 'demo.json');
+  await writeFile(config, JSON.stringify({
+    schema: 'cerune-process-v1', platform: 'windows',
+    limits: { arguments: 2, argument_bytes: 64, stdin_bytes: 5, output_bytes: 4224,
+      timeout_ms: 30000, cleanup_timeout_ms: 5000 },
+    transfer_bytes: 32768,
+    targets: [{ name: 'demo', executable: join(root, 'runtime', 'node.exe'),
+      directory: root, environment: Object.entries(env) }],
+  }), { flag: 'wx' });
+
+  for (const route of ['hir', 'mir', 'ssa', 'vm']) {
+    stage = 'project run ' + route;
+    const child = spawn(compiler, [
+      'project', 'run', 'demo', '--manifest', 'Cerune.toml', '--allow-read', '.', '--route', route,
+      '--permissions-sha256', '3d409c10a94f2c3e58eaabe84df6e7926077674214f0a8a19ca7b01b35437d34',
+      '--process-config', config,
+    ], { cwd: project, env, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
+    const done = new Promise(resolve => {
+      child.once('close', resolve);
+      child.once('error', () => resolve(-1));
+    });
+    let diagnostics = false;
+    child.stderr.on('data', () => { diagnostics = true; });
+    child.stdin.on('error', () => { diagnostics = true; });
+    const signal = AbortSignal.timeout(75000);
+    const force = () => child.kill();
+    signal.addEventListener('abort', force, { once: true });
+    const lines = createInterface({ input: child.stdout, signal })[Symbol.asyncIterator]();
+    try {
+      child.stdin.write('demo-test\n');
+      let previous;
+      for (let i = 0; i < 2; i++) {
+        stage = 'session notification ' + route;
+        const { port, key } = parseAddress((await lines.next()).value);
+        stage = 'session authorization ' + route;
+        check(key !== previous);
+        check((await read(port, '/api/state', signal)).status === 403);
+        if (previous) check((await read(port, '/api/state', signal, previous)).status === 403);
+        const response = await read(port, '/api/state', signal, key);
+        check(response.status === 200);
+        const state = JSON.parse(response.body);
+        check(state.demo && state.fault === null && state.reminders.length === 4);
+        check(state.bots.map(b => b.bot.id).sort().join(',') === 'COCOA,MINT');
+        previous = key;
+        if (i === 0) child.stdin.write('restart\n');
+        else child.stdin.end();
+      }
+      stage = 'session collection ' + route;
+      check((await lines.next()).value === 'closed' && (await lines.next()).done);
+      check(await done === 0 && !diagnostics && !signal.aborted);
+      console.log('Verified demo restart and shutdown via ' + route + '.');
+    } finally {
+      child.stdin.end();
+      const kill = setTimeout(force, 5000);
+      await done;
+      clearTimeout(kill);
+      signal.removeEventListener('abort', force);
+    }
+  }
+}
+
+async function verify(root, home, compiler) {
   stage = 'bundled runtime';
   const suffix = process.platform === 'win32' ? '.exe' : '';
   const binary = name => join(root, 'runtime', name + suffix);
@@ -127,6 +198,7 @@ async function verify(root, home) {
     }
   }
 
+  if (compiler) await verifySessions(root, home, compiler);
   stage = 'demo storage';
   for (const folder of [home, root]) {
     const files = await readdir(folder, { recursive: true });
@@ -135,10 +207,11 @@ async function verify(root, home) {
 }
 
 try {
-  check(process.argv.length === 3 && process.argv[2].length > 0);
+  const probe = process.argv.length === 5 && process.argv[3] === '--session' && process.argv[4];
+  check((process.argv.length === 3 || probe) && process.argv[2].length > 0);
   const home = await mkdtemp(join(tmpdir(), 'cordette-smoke-'));
   try {
-    await verify(resolve(process.argv[2]), home);
+    await verify(resolve(process.argv[2]), home, probe && resolve(probe));
   } finally {
     await rm(home, { recursive: true, force: true, maxRetries: 3 });
   }
