@@ -1,0 +1,64 @@
+# Discord posting permissions and notification checks
+
+[日本語](README.md) · [Cordette integration](../../src/discord.ceru)
+
+Compute eligible posting destinations and check messages and roles for notifications. The package runs with Cerune 0.12.0 alone. It takes values from your application and returns decisions locally.
+
+```cerune
+import "pkg:discord::permissions" as p;
+import "pkg:discord::messages" as msg;
+
+fn main() -> void {
+    member: = p::Member { base: p::VIEW_CHANNEL | p::SEND_MESSAGES };
+    same: = p::Overwrite { deny: 0 };
+    mute: = p::Overwrite { deny: p::SEND_MESSAGES };
+    print(p::can_post(0, member, same, same, same));
+    print(p::can_post(0, member, same, same, mute));
+    print(msg::has_mention("Hello!"));
+    print(msg::can_notify(false, true));
+}
+```
+
+The member can post until a personal overwrite removes Send Messages. The text contains no mention. The selected ordinary role accepts notifications. The output is `true`, `false`, `false`, `true`.
+
+## Import the package
+
+1. Copy this folder into your application's `vendor/discord`. Add the following table to the application's `Cerune.toml`.
+
+```toml
+[dependencies.discord]
+path = "vendor/discord"
+package = "discord"
+version = "0.1.0"
+```
+
+2. Use the [example](../../examples/consumer.ceru) as the entry point. Projects with locked dependencies should [review and lock the dependency](https://github.com/Cerune-Lang/Cerune/tree/v0.12.0/examples/project_dependencies).
+3. For a target called `sample`, run `cerune project run sample --manifest Cerune.toml --allow-read .` from your project.
+
+To move the package as a single file, run the following command here with a fresh output path.
+
+```sh
+cerune project pack --manifest Cerune.toml --allow-read . -o discord.cerupkg
+```
+
+Put the file beside the consumer's manifest, change `path` to `"discord.cerupkg"` and add `sha256 = "<verified 64-digit hex digest>"` to the same table. The [consumer test](../../test/package.test.mjs) exercises this workflow from an empty directory.
+
+## Prepare the inputs
+
+| Function | Inputs and result |
+| --- | --- |
+| [`permissions::effective`](src/permissions.ceru) | Apply the everyone, combined role and member overwrites in that order to a regular member's base permissions. Return a `u64`. |
+| `permissions::can_post` | Pass the channel type, member and three overwrites. Checks text (0) and announcement (5) channels, including owner and administrator rules. Set `restricted` for pending or timed-out members. |
+| [`messages::has_mention`](src/messages.ceru) | Detects broadcast, user and role mentions. Conservatively flags `@everyone` and `@here` with different capitalization or trailing text. |
+| `messages::can_notify` | Pass the everyone flag and the mentionable flag. Only an ordinary mentionable role returns true. |
+
+Compute the base using bitwise OR across the everyone role and assigned roles. For channel overwrites, combine assigned role allows with OR and do the same for denies. Pass those masks in an `Overwrite`. Supply the everyone and personal overwrites individually. This package represents up to 64 bits of [Discord permissions](https://docs.discord.com/developers/topics/permissions).
+
+Before delivery, check current permissions and provide explicit [allowed mentions](https://docs.discord.com/developers/resources/message#allowed-mentions-object). Cordette's [Node.js adapter](../../adapters/discord/client.mjs) handles authentication, REST, rate limits and receipts. The Cerune package can be used without credentials or network access.
+
+## Run the package tests
+
+```sh
+cerune project check --manifest Cerune.toml --allow-read .
+cerune project test --manifest Cerune.toml --tests Cerune.test.toml --allow-read .
+```

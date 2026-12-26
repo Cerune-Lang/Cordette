@@ -1,0 +1,44 @@
+import "../src/messages.ceru" as messages;
+
+fn check(text: string, expected: bool) -> void {
+    if messages::has_mention(text) != expected {
+        print(text);
+    }
+}
+
+fn main() -> void {
+    check("", false);
+    check("あしたの朝、集合です🌠", false);
+    check("@", false);
+    check("@everyon", false);
+    check("@her", false);
+    check("@every-one", false);
+    check("＠everyone", false);
+    check("こんにちは、@EvErYoNe！", true);
+    check("🌟@HERE", true);
+    check("@hereafter", true);
+    check("連絡先@here.jp", true);
+    check("次は <@42> さん", true);
+    check("<@!000>", true);
+    check("📢<@&123456789012345678901234567890>", true);
+    check("<@", false);
+    check("<@!", false);
+    check("<@&", false);
+    check("<@>", false);
+    check("<@!>", false);
+    check("<@&>", false);
+    check("<@!&1>", false);
+    check("<@１２３>", false);
+    check("<@123", false);
+    check("<@&123", false);
+    check("<@!123 ", false);
+    check("@123>", false);
+    check("<#123>", false);
+    check("@@here", true);
+    check("<@&3<@!9>>", true);
+    check("<@1><@1>", true);
+    check("未完の<@&と@herの次に@everyone", true);
+    check("<@2 <@2 @her @her", false);
+
+    print([messages::can_notify(false, false), messages::can_notify(false, true), messages::can_notify(true, false), messages::can_notify(true, true)]);
+}

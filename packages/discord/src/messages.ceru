@@ -1,0 +1,53 @@
+// Discord's two broadcast names use ASCII letters. A match also counts
+// when more text immediately follows the name.
+fn word_at(text: string, start: i64, word: string) -> bool {
+    size: i64 = byte_len(word);
+    if byte_len(text) - start < size {
+        return false;
+    }
+    for (mut i: i64 = 0; i < size; i = i + 1) {
+        mut b: u8 = text[start + i];
+        if b >= 65u8 && b <= 90u8 {
+            b = b + 32u8;
+        }
+        if b != word[i] {
+            return false;
+        }
+    }
+    return true;
+}
+
+// After "<@", accept an optional ! or &, one or more digits and a final >.
+// Read digits as text so even an oversized ID is caught.
+fn id_at(text: string, start: i64) -> bool {
+    size: i64 = byte_len(text);
+    mut i: i64 = start;
+    if i < size && (text[i] == 33u8 || text[i] == 38u8) {
+        i = i + 1;
+    }
+    first: i64 = i;
+    while i < size && text[i] >= 48u8 && text[i] <= 57u8 {
+        i = i + 1;
+    }
+    return first < i && i < size && text[i] == 62u8;
+}
+
+pub fn has_mention(text: string) -> bool {
+    size: i64 = byte_len(text);
+    for (mut i: i64 = 0; i < size; i = i + 1) {
+        if text[i] != 64u8 {
+            continue;
+        }
+        if word_at(text, i + 1, "everyone") || word_at(text, i + 1, "here") {
+            return true;
+        }
+        if i > 0 && text[i - 1] == 60u8 && id_at(text, i + 1) {
+            return true;
+        }
+    }
+    return false;
+}
+
+pub fn can_notify(everyone: bool, mentionable: bool) -> bool {
+    return !everyone && mentionable;
+}

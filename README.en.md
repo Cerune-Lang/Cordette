@@ -1,6 +1,6 @@
 # Cordette
 
-[日本語](README.md) · [Operation and recovery](docs/operations.en.md) · [Schedule calculation](src/schedule.ceru)
+[日本語](README.md) · [Discord for Cerune](packages/discord/README.en.md) · [Operation and recovery](docs/operations.en.md) · [Schedule calculation](src/schedule.ceru)
 
 Manage Discord reminders from a browser on your computer. Register several bots and servers, choose a channel, and schedule a single post or a recurring one. Cerune computes the next occurrence. The local process handles delivery while it is running, even after you close the browser.
 
@@ -31,9 +31,20 @@ Run `npm run check-bot` for a [read-only access check](docs/operations.en.md#che
 
 Agree on channels, recipients and frequency with the server administrators. Follow the [setup instructions](docs/operations.en.md). Live posting requires both `npm run live` and explicitly starting the bot in the interface. The address contains a management key for this session. Keep the terminal and address bar out of shared screenshots.
 
+## Check Discord posting permissions in Cerune
+
+Use the [Discord package](packages/discord/README.en.md) in other Cerune projects. The [example](examples/consumer.ceru) checks channel permissions and mentions without a bot account.
+
+| Task | Code |
+| --- | --- |
+| Check posting permissions, roles and mentions | [permissions](packages/discord/src/permissions.ceru) and [messages](packages/discord/src/messages.ceru) |
+| Submit a batch of checks | [Cerune app](src/discord.ceru) and [caller](lib/discord.mjs) |
+| Contact Discord and enforce rate limits | [Node.js adapter](adapters/discord/client.mjs) |
+
 ## Development
 
 ```sh
+cerune project lock --manifest Cerune.toml --allow-read . --check
 cerune project check --manifest Cerune.toml --allow-read . --sources
 cerune project test --manifest Cerune.toml --tests Cerune.test.toml --allow-read .
 node --test

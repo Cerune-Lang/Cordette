@@ -1,0 +1,38 @@
+pub const ADMINISTRATOR: u64 = 8;
+pub const VIEW_CHANNEL: u64 = 1024;
+pub const SEND_MESSAGES: u64 = 2048;
+
+pub type Member {
+    base: u64,
+    owner: bool = false,
+    restricted: bool = false,
+}
+
+pub type Overwrite {
+    allow: u64 = 0,
+    deny: u64 = 0,
+}
+
+fn apply(bits: u64, rule: Overwrite) -> u64 {
+    return (bits & ~rule.deny) | rule.allow;
+}
+
+// Combine the assigned roles' allow and deny masks separately before this call.
+pub fn effective(base: u64, everyone: Overwrite, roles: Overwrite, member: Overwrite) -> u64 {
+    shared: = apply(base, everyone);
+    assigned: = apply(shared, roles);
+    return apply(assigned, member);
+}
+
+// Posting to guild text (0) and announcement (5) channels.
+pub fn can_post(kind: i64, member: Member, everyone: Overwrite, roles: Overwrite, personal: Overwrite) -> bool {
+    if member.restricted || (kind != 0 && kind != 5) {
+        return false;
+    }
+    if member.owner || (member.base & ADMINISTRATOR) != 0 {
+        return true;
+    }
+    bits: = effective(member.base, everyone, roles, personal);
+    required: u64 = VIEW_CHANNEL | SEND_MESSAGES;
+    return (bits & required) == required;
+}

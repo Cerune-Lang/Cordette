@@ -1,0 +1,26 @@
+import "../src/permissions.ceru" as p;
+
+fn main() -> void {
+    empty: = p::Overwrite { allow: 0 };
+    block: = p::Overwrite { deny: 3072 };
+    writer: = p::Member { base: 3072 };
+    visitor: = p::Member { base: 0 };
+    reader: = p::Member { base: p::VIEW_CHANNEL };
+    hidden: = p::Member { base: p::SEND_MESSAGES };
+    print([p::can_post(0, writer, empty, empty, empty), p::can_post(5, writer, empty, empty, empty), p::can_post(0, reader, empty, empty, empty), p::can_post(0, hidden, empty, empty, empty)]);
+
+    owner: = p::Member { base: 0, owner: true };
+    admin: = p::Member { base: p::ADMINISTRATOR };
+    pending: = p::Member { base: p::ADMINISTRATOR, owner: true, restricted: true };
+    escalation: = p::Overwrite { allow: p::ADMINISTRATOR };
+    print([p::can_post(0, owner, empty, empty, block), p::can_post(5, admin, empty, empty, block), p::can_post(2, owner, empty, empty, empty), p::can_post(0, pending, empty, empty, empty), p::can_post(0, visitor, escalation, empty, empty)]);
+
+    shared: = p::Overwrite { allow: 3072 };
+    hide: = p::Overwrite { deny: 1024 };
+    show: = p::Overwrite { allow: 1024 };
+    mute: = p::Overwrite { deny: 2048 };
+    grant: = p::Overwrite { allow: 2048 };
+    mixed: = p::Overwrite { allow: 2048, deny: 2048 };
+    print([p::can_post(0, writer, mute, empty, empty), p::can_post(0, writer, mute, mixed, empty), p::can_post(0, visitor, shared, hide, empty), p::can_post(0, visitor, shared, hide, show), p::can_post(0, visitor, show, grant, mute)]);
+    print(p::effective(9223372036854775808u64, shared, mute, grant));
+}

@@ -1,0 +1,12 @@
+import "pkg:discord::permissions" as p;
+import "pkg:discord::messages" as msg;
+
+fn main() -> void {
+    member: = p::Member { base: p::VIEW_CHANNEL | p::SEND_MESSAGES };
+    same: = p::Overwrite { deny: 0 };
+    mute: = p::Overwrite { deny: p::SEND_MESSAGES };
+    print(p::can_post(0, member, same, same, same));
+    print(p::can_post(0, member, same, same, mute));
+    print(msg::has_mention("Hello!"));
+    print(msg::can_notify(false, true));
+}

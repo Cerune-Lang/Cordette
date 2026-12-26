@@ -27,6 +27,13 @@ jobs:
       - uses: Cerune-Lang/setup-cerune@24c96657c764d3f2a61749d9f3815464ad10cae2
         with:
           version: '0.12.0'
+      - name: Check the independent Discord package
+        working-directory: packages/discord
+        run: cerune project check --manifest Cerune.toml --allow-read .
+      - name: Test the independent Discord package
+        working-directory: packages/discord
+        run: cerune project test --manifest Cerune.toml --tests Cerune.test.toml --allow-read .
+      - run: cerune project lock --manifest Cerune.toml --allow-read . --check
       - run: cerune project check --manifest Cerune.toml --allow-read . --sources
       - run: cerune project test --manifest Cerune.toml --tests Cerune.test.toml --allow-read .
       - run: node --check public/app.js

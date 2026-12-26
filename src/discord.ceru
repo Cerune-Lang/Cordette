@@ -1,0 +1,79 @@
+import "pkg:discord::messages" as messages;
+import "pkg:discord::permissions" as access;
+import "std:io" as io;
+import "std:num" as num;
+import "std:option" as opt;
+import "std:string" as str;
+
+// Channel kind, restricted, owner, base, then allow/deny pairs for
+// @everyone, the assigned roles together, and the member.
+fn channel(line: string) -> bool {
+    mut fields: [u64; 10] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    mut index: i64 = 0;
+    mut start: i64 = 2;
+    for (mut i: i64 = start; i < byte_len(line); i = i + 1) {
+        byte: = line[i];
+        if byte == 32u8 || byte == 10u8 {
+            if index == 10 || i == start {
+                return false;
+            }
+            opt::Option::<string>::Some { value: part } = str::slice(line, start, i) else {
+                return false;
+            };
+            num::ParseU64::Value { value: n } = num::parse_u64(part) else {
+                return false;
+            };
+            fields[index] = n;
+            index = index + 1;
+            start = i + 1;
+        } else if byte < 48u8 || byte > 57u8 {
+            return false;
+        }
+    }
+    if index != 10 || fields[0] > 255 || fields[1] > 1 || fields[2] > 1 {
+        return false;
+    }
+    member: = access::Member { base: fields[3], restricted: fields[1] == 1, owner: fields[2] == 1 };
+    everyone: = access::Overwrite { allow: fields[4], deny: fields[5] };
+    roles: = access::Overwrite { allow: fields[6], deny: fields[7] };
+    personal: = access::Overwrite { allow: fields[8], deny: fields[9] };
+    print(access::can_post(i64(fields[0]), member, everyone, roles, personal));
+    return true;
+}
+
+// The caller accepts the answers only after the end marker and a clean exit.
+fn main() -> void {
+    while true {
+        io::ReadLine::Line { text: line } = io::read_line(8192) else {
+            return;
+        };
+        size: = byte_len(line);
+        if size < 2 || line[size - 1] != 10u8 {
+            return;
+        }
+        if line == "end\n" {
+            io::ReadLine::End {} = io::read_line(1) else {
+                return;
+            };
+            print("end");
+            return;
+        }
+        if size < 3 || line[1] != 32u8 {
+            return;
+        }
+        if line[0] == 67u8 {
+            if !channel(line) {
+                return;
+            }
+        } else if line[0] == 82u8 {
+            if size != 5 || line[2] < 48u8 || line[2] > 49u8 || line[3] < 48u8 || line[3] > 49u8 {
+                return;
+            }
+            print(messages::can_notify(line[2] == 49u8, line[3] == 49u8));
+        } else if line[0] == 77u8 {
+            print(!messages::has_mention(line));
+        } else {
+            return;
+        }
+    }
+}

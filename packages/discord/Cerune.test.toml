@@ -1,0 +1,20 @@
+schema = 1
+
+[tests.access]
+target = "check-permissions"
+routes = ["hir", "mir", "ssa", "vm"]
+[tests.access.expect]
+termination = "normal"
+stdout = """
+[true, true, false, false]
+[true, true, false, false, false]
+[false, true, false, true, false]
+9223372036854778880
+"""
+
+[tests.mentions]
+target = "check-messages"
+routes = ["hir", "mir", "ssa", "vm"]
+[tests.mentions.expect]
+termination = "normal"
+stdout = "[false, true, false, false]\n"
