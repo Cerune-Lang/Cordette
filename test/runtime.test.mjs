@@ -193,6 +193,84 @@ test('shutdown waits for the receipt, blocks new starts and leaves the next bot 
   assert.equal(state.reminders.find(r => r.bot === 2).due,due);
 });
 
+test('a late start preserves the channels and roles from the restart', async t => {
+  const { runtime, discover } = await fixture(t);
+  const original = discover.mock.calls[0].result;
+  const pending = Promise.withResolvers();
+  discover.mock.mockImplementationOnce(() => pending.promise);
+  const opening = runtime.manage(start);
+  await runtime.manage(stop);
+  const current = { ...original, channels: [{ id: '6' }], roles: [] };
+  discover.mock.mockImplementationOnce(() => current);
+  const restarted = await runtime.manage(start);
+  assert.equal(restarted.bots[0].active, true);
+  assert.deepEqual(restarted.bots[0].channels, current.channels);
+  assert.deepEqual(restarted.bots[0].roles, current.roles);
+
+  pending.resolve(original);
+  assert.deepEqual((await opening).bots, restarted.bots);
+  assert.deepEqual(runtime.state().bots, restarted.bots);
+});
+
+test('a late refresh leaves the next start in control until stop and removal', async t => {
+  const { runtime, discover } = await fixture(t);
+  const original = discover.mock.calls[0].result;
+  const first = Promise.withResolvers();
+  const second = Promise.withResolvers();
+  discover.mock.mockImplementationOnce(() => first.promise);
+  const refresh = runtime.manage({ op: 'refresh', bot: 1 });
+  const stopped = await runtime.manage(stop);
+  discover.mock.mockImplementationOnce(() => second.promise);
+  const opening = runtime.manage(start);
+  first.resolve({ ...original, channels: [] });
+  assert.deepEqual((await refresh).bots, stopped.bots);
+  await assert.rejects(runtime.manage(start), { publicCode: 'busy' });
+  const forget = { op: 'forget', bot: 1 };
+  await assert.rejects(runtime.manage(forget), { publicCode: 'stop-before-removal' });
+
+  await runtime.manage(stop);
+  await runtime.manage(forget);
+  const registered = await runtime.manage({ op: 'register', key: 'A', guildId: '11' });
+  second.resolve({ ...original, roles: [] });
+  assert.deepEqual((await opening).bots, registered.bots);
+});
+
+test('shutdown keeps the last confirmed destinations when a refresh completes late', async t => {
+  const { runtime, discover } = await fixture(t);
+  const before = runtime.state().bots;
+  const pending = Promise.withResolvers();
+  discover.mock.mockImplementationOnce(() => pending.promise);
+  const refresh = runtime.manage({ op: 'refresh', bot: 1 });
+  const drain = runtime.shutdown();
+  pending.resolve({ ...discover.mock.calls[0].result, channels: [] });
+  await Promise.all([refresh, drain]);
+  assert.deepEqual(runtime.state().bots, before);
+});
+
+test('an earlier authentication failure stays in the history while the restarted bot runs', async t => {
+  const { runtime, send } = await ready(t);
+  const began = Promise.withResolvers();
+  const receipt = Promise.withResolvers();
+  send.mock.mockImplementationOnce(() => {
+    began.resolve();
+    return receipt.promise;
+  });
+  const tick = runtime.tick();
+  await began.promise;
+  await runtime.manage(stop);
+  await assert.rejects(runtime.manage({ op: 'forget', bot: 1 }), { publicCode: 'stop-before-removal' });
+  await runtime.manage(start);
+  receipt.reject(Object.assign(new Error('unauthorized'), { code: 'unauthorized' }));
+  await tick;
+  const { bots, history } = runtime.state();
+  assert.equal(history[0].status, 'failed');
+  assert.equal(history[0].reason, 'unauthorized');
+  assert.equal(bots[0].active, true);
+  assert.equal(bots[0].sending, false);
+  await runtime.tick();
+  assert.equal(send.mock.callCount(), 1);
+});
+
 test('a restart cannot reactivate the old schedule calculation', async t => {
   const {runtime,send,next} = await ready(t);
   const pending = Promise.withResolvers();

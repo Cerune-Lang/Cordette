@@ -63,7 +63,11 @@ The console listens on `127.0.0.1`, port 47821 in live mode. Anyone who can reac
 
 ## Delivery and recovery
 
-The [scheduler](../lib/runtime.mjs) checks the oldest eligible reminder per running registration about every five seconds. Stopping a bot, closing the Windows app or pressing Ctrl+C blocks new posts and waits for the result of any post already sent. While the computer sleeps or the process is closed, processing pauses. All registrations start stopped on restart.
+The [scheduler](../lib/runtime.mjs) checks the oldest eligible reminder per running registration about every five seconds. Choose 停止する to stop new posts from a bot. Check the history for the result of any post already in progress.
+
+When you restart a bot, Cordette asks Discord for its channels and roles. The new list stays in place even if an earlier reply arrives later. If a post from before the stop returns an authentication error, Cordette records that result in the history and the restarted bot keeps running.
+
+Closing the Windows app or pressing Ctrl+C in a terminal lets Cordette record pending post results before it exits. Processing pauses while the computer sleeps or the app is closed. All bots start stopped when you reopen the app.
 
 | History | Interpretation and action |
 | --- | --- |
