@@ -51,7 +51,6 @@ async function openManager(settings,resumeSession=false) {
   const { Connections }=await import('./lib/connections.mjs');
   const { systemVault }=await import('./lib/vault.mjs');
   const { Discord }=await import('./lib/discord.mjs');
-  const { listBackups }=await import('./lib/recovery.mjs');
   const manager=new Connections({dir:profile.dir,vault:systemVault(),discord:new Discord(),
     restoreBots:settings.restoreBots,onNotice:kind=>settings.notice(kind),
     edition:build.prefix==='CORDETTE_RC_' ? 'rc' : 'stable'});
@@ -73,7 +72,7 @@ async function openManager(settings,resumeSession=false) {
   }});
   const timer=setInterval(()=>{
     manager.tick();
-    if (!saving) void settings.checkBackup(manager,listBackups);
+    if (!saving) void settings.checkBackup(manager);
   },5000);
   let stopping=false;
   return {url:listener.url,async resume(){
