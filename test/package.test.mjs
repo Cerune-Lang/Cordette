@@ -38,6 +38,6 @@ entry = "src/main.ceru"
   for (const route of ['hir','mir','ssa','vm']) {
     const text = execFileSync(bin,['project','run','sample','--manifest','Cerune.toml',
       '--allow-read','.','--route',route],{...options,cwd});
-    assert.equal(text,'true\nfalse\nfalse\ntrue\n');
+    assert.equal(text,'true\nfalse\nfalse\ntrue\ntrue\n');
   }
 });

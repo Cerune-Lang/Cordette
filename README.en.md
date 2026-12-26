@@ -33,7 +33,7 @@ Agree on channels, recipients and frequency with the server administrators. Foll
 
 ## Check Discord posting permissions in Cerune
 
-Use the [Discord package](packages/discord/README.en.md) in other Cerune projects. The [example](examples/consumer.ceru) checks channel permissions and mentions without a bot account.
+Use the [Discord package](packages/discord/README.en.md) in other Cerune projects. The [example](examples/consumer.ceru) checks channel permissions, mentions and message length without a bot account.
 
 | Task | Code |
 | --- | --- |

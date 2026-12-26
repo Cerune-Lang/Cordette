@@ -9,4 +9,5 @@ fn main() -> void {
     print(p::can_post(0, member, same, same, mute));
     print(msg::has_mention("Hello!"));
     print(msg::can_notify(false, true));
+    print(msg::fits_content("Hello! 🌙", 20));
 }

@@ -5,9 +5,12 @@ import "std:num" as num;
 import "std:option" as opt;
 import "std:string" as str;
 
-// Channel kind, restricted, owner, base, then allow/deny pairs for
+const MAX_COUNT: u64 = 9223372036854775807;
+
+// L: UTF-16 units in the body, then the role ID digit count.
+// C: channel kind, restricted, owner, base, then allow/deny pairs for
 // @everyone, the assigned roles together, and the member.
-fn channel(line: string) -> bool {
+fn numeric_row(line: string) -> bool {
     mut fields: [u64; 10] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
     mut index: i64 = 0;
     mut start: i64 = 2;
@@ -29,6 +32,14 @@ fn channel(line: string) -> bool {
         } else if byte < 48u8 || byte > 57u8 {
             return false;
         }
+    }
+    // L carries counts only. Check the unsigned values before narrowing.
+    if line[0] == 76u8 {
+        if index != 2 {
+            return false;
+        }
+        print(fields[0] <= MAX_COUNT && fields[1] <= MAX_COUNT && messages::fits_units(i64(fields[0]), i64(fields[1])));
+        return true;
     }
     if index != 10 || fields[0] > 255 || fields[1] > 1 || fields[2] > 1 {
         return false;
@@ -61,8 +72,8 @@ fn main() -> void {
         if size < 3 || line[1] != 32u8 {
             return;
         }
-        if line[0] == 67u8 {
-            if !channel(line) {
+        if line[0] == 67u8 || line[0] == 76u8 {
+            if !numeric_row(line) {
                 return;
             }
         } else if line[0] == 82u8 {

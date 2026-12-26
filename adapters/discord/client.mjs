@@ -84,11 +84,14 @@ async function decide(evaluate, rows) {
 
 // Keep punctuation, the letters in the two broadcast names and digit positions.
 // Neither the original numeric IDs nor newlines reach the line protocol.
-export async function permitsContent(evaluate, content) {
-  if (!content.includes('@')) return true;
-  const shape = content.replace(/[^<>@!&0-9herevyon]/gi, '.').replace(/[0-9]/g, '0');
-  const [allowed] = await decide(evaluate, ['M ' + shape]);
-  return allowed;
+export async function permitsContent(evaluate, content, roleDigits = 0) {
+  if (typeof content !== 'string' || !Number.isSafeInteger(roleDigits) || roleDigits < 0) return false;
+  const rows = ['L ' + content.length + ' ' + roleDigits];
+  if (content.includes('@')) {
+    const shape = content.replace(/[^<>@!&0-9herevyon]/gi, '.').replace(/[0-9]/g, '0');
+    rows.push('M ' + shape);
+  }
+  return (await decide(evaluate, rows)).every(Boolean);
 }
 
 function seconds(value) {
@@ -252,7 +255,7 @@ export class DiscordClient {
     const text = notify ? '<@&' + roleId + '> ' + content : content;
     requireValue(text.length <= 2000, 'invalid-content');
 
-    requireValue(await permitsContent(this.#evaluate, content), 'invalid-content');
+    requireValue(await permitsContent(this.#evaluate, content, notify ? roleId.length : 0), 'invalid-content');
     this.#limits.check(MESSAGES, channelId);
     const { bot, channels, roles } = await this.discover(token, guildId);
     if (botId !== undefined) requireValue(bot.id === botId, 'identity-changed');

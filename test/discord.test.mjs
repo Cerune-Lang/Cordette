@@ -251,7 +251,8 @@ test('a failed or incomplete policy batch prevents the POST', async () => {
   for (const reply of [null,'','true\n','true\nend\n','true\nfalse\ntrue\ntrue\ntrue\nend\n',
     'true\nfalse\ntrue\nBAD\nend\n','true\nfalse\ntrue\nfalse\nend\nextra\n']) {
     const { fetch, calls } = fixture();
-    const client = new DiscordClient({fetch,evaluate:async () => {
+    const client = new DiscordClient({fetch,evaluate:async input => {
+      if (input.startsWith('L ')) return 'true\nend\n';
       if (reply === null) throw new Error('secret');
       return reply;
     }});
@@ -297,9 +298,66 @@ test('message shape checks never forward the original text, IDs or extra records
     ['桜\nM @he\nre\nend',true],['<@!123456>',false],['<@&123456',true]]) {
     const allowed = await permitsContent(input => {
       assert.doesNotMatch(input,/桜|連絡|123456/);
-      assert.equal(input.split('\n').length,3);
+      const lines = input.split('\n');
+      assert.equal(lines.length, 4);
+      assert.equal(lines[0], 'L ' + content.length + ' 0');
+      assert.match(lines[1], /^M /);
+      assert.deepEqual(lines.slice(2), ['end', '']);
       return runProject('discord', [], input);
     },content);
     assert.equal(allowed,expected);
+  }
+});
+
+test('plain content sends only UTF-16 and role digit counts to the policy', async () => {
+  const batches = [];
+  const allowed = await permitsContent(input => {
+    batches.push(input);
+    return 'true\nend\n';
+  }, '秘密🌙\nend');
+  assert.equal(allowed, true);
+  assert.deepEqual(batches, ['L 8 0\nend\n']);
+});
+
+test('a denied or incomplete length check stops before even the discovery requests', async () => {
+  for (const [reply, code] of [['false\nend\n', 'invalid-content'], ['true\n', 'policy-unavailable']]) {
+    const { fetch, calls } = fixture();
+    const batches = [];
+    const client = new DiscordClient({ fetch, evaluate: input => {
+      batches.push(input);
+      return reply;
+    } });
+    await assert.rejects(client.send(token, payload), checkError(code));
+    assert.deepEqual(batches, ['L 14 1\nend\n']);
+    assert.equal(calls.length, 0);
+  }
+});
+
+test('the final UTF-16 limit includes the role prefix and both units of each emoji', async () => {
+  for (const [roleId, content, units] of [
+    ['', '🌙'.repeat(1000), 2000],
+    ['18446744073709551615', '🌙'.repeat(987) + '桜', 1975],
+  ]) {
+    const { fetch, calls, data } = fixture();
+    if (roleId) {
+      data['/guilds/1'].roles.push({ id: roleId, name: 'news', permissions: '0', mentionable: true });
+    }
+    const batches = [];
+    const client = new DiscordClient({ fetch, evaluate: input => {
+      batches.push(input);
+      return runProject('discord', [], input);
+    } });
+    await client.send(token, { ...payload, roleId, content });
+    assert.equal(batches[0], 'L ' + units + ' ' + roleId.length + '\nend\n');
+    const sent = calls.filter(call => call.method === 'POST');
+    assert.equal(sent.length, 1);
+    assert.equal(JSON.parse(sent[0].body).content.length, 2000);
+
+    // A permissive policy cannot override the transport's final length cap.
+    const before = calls.length;
+    const permissive = new DiscordClient({ fetch, evaluate: () => 'true\nend\n' });
+    await assert.rejects(permissive.send(token, { ...payload, roleId, content: content + 'a' }),
+      checkError('invalid-content'));
+    assert.equal(calls.length, before);
   }
 });
