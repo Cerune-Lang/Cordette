@@ -194,5 +194,39 @@ footer { justify-content:flex-end }
   .when strong { font-size:1.18rem }
 }
 
+#desktopManage {
+  display:inline-block; padding:12px 20px; border-radius:12px;
+  color:white; background:var(--accent); font-weight:600; text-decoration:none;
+}
+#desktopManage:hover { background:#5746ab }
+#connect,#archive { overflow-wrap:anywhere; width:min(570px,95vw) }
+dialog header { flex-wrap:nowrap; margin-bottom:16px }
+dialog header button { font-size:1.2rem; padding:6px 12px }
+:is(#connect,#archive,#setup) p { font-size:.94rem; line-height:1.7 }
+:is(#connect,#archive,#setup) footer { margin-top:20px }
+:is(#connect,#archive) :is(.actions,label,h3,details,.feedback,.warning) { margin-top:14px }
+:is(#connect,#archive) :is(input,select) { min-width:0 }
+#connect .actions button:not(.primary),#restore,#emptyBackup,#backup { background:var(--light); color:#584fa5 }
+#connect .actions .primary { color:white; padding:11px 18px; background:var(--accent) }
+#connect .actions #removeToken { color:#8f3150; background:#fff0f4 }
+#selection h3 { color:#315950 }
+#access,#invitation { background:#f3f7fb; padding:15px; border-radius:14px; margin-top:16px }
+#access h3 { margin:0 }
+#connect { scroll-padding-bottom:88px }
+#connect footer {
+  position:sticky; bottom:-1px; padding:12px 0 6px; background:white;
+  box-shadow:0 -10px 10px white;
+}
+@media (max-width:420px) {
+  #connect { padding:18px }
+  #connect footer { gap:6px }
+  #connect footer button { padding:10px }
+}
+#access p { margin:6px 0 }
+#invitation summary { color:#534894; cursor:pointer; font-weight:600 }
+#archive :is(small,#createBackup),#invitation p,#emptyBackup { display:block; margin-top:14px }
+#keyWarning { margin:12px auto 0; max-width:430px }
+#emptyBackup { margin:18px auto 0 }
+#connect .feedback,#archive .feedback { color:#575192 }
 #accounts,#cards { grid-template-columns:minmax(0,1fr) }
 form { grid-template-columns:minmax(0,1fr) }

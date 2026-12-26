@@ -129,18 +129,68 @@ try {
     Write-Host 'Install the previous release and seed fictional reminders'
     Invoke-CordetteCheck $msi ('/i "{0}" /qn /norestart' -f $old.FullName)
     $remove = $old
-    Assert-CordetteInstall '0.1.3' '0.1.0-rc.3'
+    Assert-CordetteInstall '0.1.4' '0.1.0-rc.4'
     Invoke-CordetteCheck $node ('"{0}" "{1}" seed' -f $probe, $app)
     Write-Host 'Upgrade and verify the reminders'
     Invoke-CordetteCheck $msi ('/i "{0}" /qn /norestart' -f $new.FullName)
     $remove = $new
-    Assert-CordetteInstall '0.1.4' '0.1.0-rc.4'
+    Assert-CordetteInstall '0.1.5' '0.1.0-rc.5'
     Invoke-CordetteCheck $node ('"{0}" "{1}" verify' -f $probe, $app)
     Write-Host 'Reject a downgrade and verify the reminders again'
     Invoke-CordetteCheck $msi ('/i "{0}" /qn /norestart' -f $old.FullName) @(1603, 1638)
-    Assert-CordetteInstall '0.1.4' '0.1.0-rc.4'
+    Assert-CordetteInstall '0.1.5' '0.1.0-rc.5'
     Invoke-CordetteCheck $node ('"{0}" "{1}" verify' -f $probe, $app)
     $beforeRemoval = (Get-FileHash -LiteralPath $database).Hash
+
+    Write-Host 'Check the installed RC credential helper with a disposable test entry'
+    $vaultProbe = Join-Path $fixture.FullName 'vault-test.mjs'
+    @'
+import { spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { join } from 'node:path';
+
+const exe = join(process.argv[2], 'runtime', 'Cordette.Vault.exe');
+// Bot aliases use B followed by digits. CI uses its own prefix and a random suffix.
+const slot = 'token-CI_' + randomBytes(14).toString('hex').toUpperCase();
+function check(condition) {
+  if (!condition) throw new Error('Credential helper check failed');
+}
+function send(op, value, edition = 'rc') {
+  const result = spawnSync(exe, [], {
+    windowsHide: true, timeout: 10000, encoding: 'utf8',
+    env: {SystemRoot: process.env.SystemRoot, WINDIR: process.env.WINDIR},
+    input: JSON.stringify({op, edition, slot, value}) + '\n'
+  });
+  check(result.status === 0 && result.stderr === '');
+  try { return JSON.parse(result.stdout); }
+  catch { throw new Error('Invalid credential helper response'); }
+}
+function expectValue(value) {
+  const result = send('get');
+  check(result.ok === true && result.value === value);
+}
+function expectWrite(value) {
+  const result = send('put', value);
+  check(result.ok === true && !Object.hasOwn(result, 'value'));
+  expectValue(value);
+}
+
+expectValue(null);
+try {
+  expectWrite('fixture-1');
+  expectWrite('fixture-2-\u2605');
+  const other = send('get', undefined, 'stable');
+  check(other.ok === false && other.error === 'vault-unavailable');
+  const oversized = send('put', 'x'.repeat(2561));
+  check(oversized.ok === false && oversized.error === 'vault-unavailable');
+  expectValue('fixture-2-\u2605');
+} finally {
+  check(send('delete').ok === true);
+}
+expectValue(null);
+check(send('delete').ok === true);
+'@ | Set-Content -LiteralPath $vaultProbe -Encoding utf8
+    Invoke-CordetteCheck $node ('"{0}" "{1}"' -f $vaultProbe, $app)
 
     foreach ($script in 'smoke.mjs', 'recovery.mjs') {
         Write-Host "Run the installed runtime with $script"
@@ -175,12 +225,12 @@ try {
     try {
         if ($remove) {
             Write-Host 'Uninstall and check the saved data'
-            if ((Get-CordetteVersion) -eq '0.1.3') { $remove = $old }
+            if ((Get-CordetteVersion) -eq '0.1.4') { $remove = $old }
             Invoke-CordetteCheck $msi ('/x "{0}" /qn /norestart' -f $remove.FullName)
             if ((Get-CordetteVersion) -or (Test-Path -LiteralPath $shortcut)) {
                 throw 'Uninstall left an application registration or shortcut.'
             }
-            foreach ($file in 'Cordette.exe', 'server.mjs', 'runtime\node.exe', 'runtime\cerune.exe') {
+            foreach ($file in 'Cordette.exe', 'server.mjs', 'runtime\node.exe', 'runtime\cerune.exe', 'runtime\Cordette.Vault.exe') {
                 if (Test-Path -LiteralPath (Join-Path $app $file)) { throw "Uninstall left $file." }
             }
             if ($beforeRemoval -and (Get-FileHash -LiteralPath $database).Hash -ne $beforeRemoval) {

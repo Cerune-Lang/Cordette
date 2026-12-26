@@ -13,9 +13,21 @@ const pending = new Set();
 let generation=0, resync=false, startingBot;
 const weekdays = [...'月火水木金土日'];
 const errors = {
+  'manager-unavailable':'管理画面を開けません。ほかの Cordette が開いていれば終了してください。',
+  'invalid-storage-key':'元の鍵が必要です。以前の保存用鍵を入力するか、バックアップから鍵を復元してください。',
+  'damaged-storage':'予約データを読み取れません。アプリを終了してデータを退避し、バックアップから復旧してください。',
+  'vault-unavailable':'資格情報ストアを開けません。OS へのサインインとキーリングのロックを確認してください。',
+  'expired-setup':'2分が過ぎました。接続をもう一度確認してください。',
+  'already-connected':'登録済みの Bot です。「接続設定」からサーバーの追加やトークンの変更ができます。',
+  'weak-passphrase':'空白だけを避け、12文字以上のパスワードを設定してください。',
+  'passphrase-mismatch':'パスワードが一致しません。もう一度入力してください。',
+  'backup-key-failed':'パスワード、バックアップの鍵、フォルダー名を確認してください。',
+  'backup-unavailable':'バックアップを確認できません。保存先と空き容量を確認してください。',
+  'restore-failed':'復元に失敗しました。以前の予約を確認してください。',
+  'cancelled':'入力をキャンセルしました。',
   'stopped':'停止を受け付けました。',
   'invalid-bot':'この Bot の登録は解除されました。一覧を確認してください。',
-  'stop-before-removal':'停止し、処理が終わってから登録解除してください。',
+  'stop-before-removal':'対象の Bot を停止し、処理が終わってからもう一度お試しください。',
   'invalid-key':'接続名は半角英大文字で始め、英大文字・数字・_ を使用してください。',
   'invalid-guild':'サーバー ID を確認してください。','invalid-title':'予約名を入力してください。',
   'invalid-date':'日時と繰り返しの指定を確認してください。','past':'次の投稿は未来の時刻に設定してください。',
@@ -25,14 +37,19 @@ const errors = {
   'invalid-token':'端末側の Bot 設定を確認してください。','identity-changed':'登録時と異なる Bot です。',
   'invalid-session':'起動した端末に表示された URL から開き直してください。',
   'unauthorized':'Bot の認証情報を確認してください。','forbidden':'Bot がサーバーに参加しているか、権限も確認してください。',
-  'rate-limited':'Discord の制限により待機中です。','stale':'予約に新しい変更があります。一覧から開き直してください。',
+  'rate-limited':'Discord の利用制限に達しました。少し待ってからもう一度操作してください。','stale':'予約に新しい変更があります。一覧から開き直してください。',
   'policy-unavailable':'投稿先の判定に失敗しました。Cerune の設定とライブラリの版を確認してください。',
   'scheduler-unavailable':'時刻を計算できません。Cerune の設定を確認してください。',
   'busy':'処理中です。少し待ってからやり直してください。','network':'Discord に接続できませんでした。',
   'interrupted':'送信中に終了しました。','timeout':'通信の時間上限に達しました。',
   'channel-unavailable':'チャンネルまたは権限を確認してください。','role-unavailable':'ロールを確認してください。'
 };
-const errorText = code => errors[code] || '処理に失敗しました。接続と設定を確認してください。';
+function errorText(code) {
+  if (state?.managed && ['unauthorized','invalid-token','token-unavailable'].includes(code)) {
+    return 'トークンを確認してください。失効した場合は Discord Developer Portal で再発行し、「トークンを変更」で保存してください。';
+  }
+  return errors[code] || '処理に失敗しました。接続と設定を確認してください。';
+}
 const node = (tag,text,cls) => {
   const n = document.createElement(tag);
   if (text != null) n.textContent = text;
@@ -73,7 +90,7 @@ async function api(body) {
   const res = await fetch(body ? '/api/manage' : '/api/state', {
     method:body ? 'POST':'GET',mode:'same-origin',cache:'no-store',redirect:'error',
     headers:{'X-Cordette-Session':session || '',...(body ? {'Content-Type':'application/json'} : {})},
-    body:body ? JSON.stringify(body) : undefined
+    body:body ? JSON.stringify(state?.managed ? {...body,epoch:state.epoch} : body) : undefined
   });
   const value = await res.json();
   if (!res.ok) throw new Error(value.error);
@@ -119,7 +136,7 @@ async function change(body,msg,modal) {
 }
 
 function applyState(updated) {
-  if (state && (state.demo!==updated.demo || state.home!==updated.home)) {
+  if (state && (state.demo!==updated.demo || state.home!==updated.home || state.epoch!==updated.epoch || state.locked!==updated.locked)) {
     current=month=editing=undefined;
     tab='plans';
     day='';
@@ -137,31 +154,37 @@ function showStart(busy) {
   $('edition').textContent=(home ? '' : 'Bot 管理 · ')+state.version;
   $('greeting').textContent=home ? 'Cordette へようこそ' : '最初の Bot を迎えましょう';
   $('intro').hidden=!home;
-  $('firstBot').setAttribute('aria-controls',home ? 'setup' : 'add');
+  $('firstBot').hidden=!!state.locked;
+  $('firstBot').setAttribute('aria-controls',home ? 'setup' : state.managed ? 'connect' : 'add');
   $('tryDemo').hidden=$('demoHelp').hidden=!home;
-  $('tryDemo').disabled=$('firstBot').disabled=busy;
+  $('tryDemo').disabled=$('firstBot').disabled=$('unlock').disabled=busy;
   $('liveIntro').hidden=home;
+  $('liveIntro').textContent=state.locked ? 'この端末に保管した鍵で予約を開きます。' :
+    state.managed ? 'Discord の Bot トークンを用意してください。' : '接続名とサーバー ID を用意してください。';
+  if (state.locked) $('greeting').textContent='保存した予約を開く';
+  $('unlock').hidden=!state.locked;
+  $('emptyBackup').hidden=!state.managed || !!state.locked;
+  $('recovery').hidden=!state.locked || !state.reason;
+  $('keyWarning').textContent=state.reason ? errorText(state.reason) : '';
   $('returning').hidden=!home;
-  $('returning').textContent=
-    state.version==='dev' ? '開発版ではデモを利用できます。実際の登録には配布版をご利用ください。' :
+  $('returning').textContent=state.version==='dev' ? '実際の登録には配布版をご利用ください。' :
+    state.directDemo ? 'Bot を登録するには Cordette をホームから起動してください。' :
     state.desktop ? '登録済みの方は、上の「Bot を管理」から予約を開けます。' :
-    '登録済みの方は Live.cmd、./Live.sh または cordette-rc live で予約を開けます。';
+    '登録済みの方も、登録案内の「Bot を管理」から予約を開けます。';
 }
 
 function openSetup() {
-  const prefix=state.version.includes('-rc.') || state.version==='dev' ? 'CORDETTE_RC_' : 'CORDETTE_';
-  $('tokenName').textContent=prefix+'TOKEN_MINT';
-  $('checkName').textContent=prefix+'CHECK_GUILD';
-  $('keyName').textContent=prefix+'STORAGE_KEY';
+  const available=state.version!=='dev' && !state.directDemo;
   $('devHelp').hidden=state.version!=='dev';
-  $('openLive').textContent=state.desktop ?
-    'この案内を閉じ、上の「接続を確認」で投稿先を確認してから「Bot を管理」を開きます。' :
-    'Windows は Check.cmd → Live.cmd、Ubuntu は cordette-rc check → cordette-rc live、Linux 展開版は ./Check.sh → ./Live.sh の順に実行します。';
-  $('setup').querySelector('details').open=false;
+  $('vaultHelp').hidden=!available;
+  $('desktopManage').hidden=!available || !state.desktop;
+  $('openManager').hidden=!available || state.desktop;
+  $('setup').querySelector('.warning').textContent='';
   $('setup').showModal();
 }
 
 function render() {
+  if ($('connect').open && connectionBot && !state.bots.some(b=>b.id===connectionBot.id)) $('connect').close();
   if ($('editor').open && !state.bots.some(b=>b.id===editing.bot)) {
     $('editor').close();
     note(errors['invalid-bot']);
@@ -173,6 +196,8 @@ function render() {
   $('loading').hidden=true;
   $('start').hidden=!empty;
   $('dashboard').hidden=empty;
+  $('connection').hidden=$('backup').hidden=!state.managed;
+  $('connection').disabled=$('backup').disabled=busy;
   $('exitDemo').hidden=!state.demo;
   $('exitDemo').disabled=busy;
   if (empty) showStart(busy);
@@ -217,7 +242,7 @@ function render() {
   $('status').hidden=!b;
   $('bot').textContent=b ? b.bot.name : '最初の Bot を登録しましょう';
   const next=state.reminders.find(r=>r.bot===current && r.due);
-  $('next').textContent= !b ? 'デモ用の Bot を登録するか、デモを終了してホームに戻れます。' :
+  $('next').textContent= b?.needsToken ? '「接続設定」からトークンを登録し直してください。' : !b ? 'デモ用の Bot を登録するか、デモを終了してホームに戻れます。' :
     !b.channels.length ? '投稿先がありません。Bot の権限を確認して更新してください。' :
     !plans ? '投稿先と日時を選び、届けたいメッセージを書きましょう。' :
     next ? '次の予約　'+stamp(next.due)+'　'+next.title : '次の予約はまだありません。';
@@ -360,6 +385,7 @@ $('exitDemo').onclick=()=>change({op:'home'});
 $('firstBot').onclick=()=>state.home ? openSetup() : openRegistration();
 $('register').onclick=openRegistration;
 function openRegistration() {
+  if (state.managed) return openConnection();
   const prefix=state.version.includes('-rc.') ? 'CORDETTE_RC_' : 'CORDETTE_';
   $('registerHelp').textContent=state.demo ?
     '架空の接続名と数字で試せます。デモを終了すると変更は消えます。' :
@@ -379,7 +405,8 @@ $('toggle').onclick=()=>{
   change({op:active?'stop':'start',bot:current},active?'次回以降の送信を停止しました':'予約の処理を開始しました');
 };
 $('forget').onclick=()=>{
-  if (confirm(account(bot())+' を登録解除し、端末に保存したこの登録の予約と履歴をすべて削除しますか？')) {
+  const last=state.managed && bot().linked===1 ? 'この Bot の保存済みトークンも削除します。' : '';
+  if (confirm(account(bot())+' を登録解除し、端末に保存したこの登録の予約と履歴をすべて削除しますか？'+last)) {
     change({op:'forget',bot:current},'登録と端末上のデータを削除しました');
   }
 };
@@ -400,6 +427,7 @@ async function refresh() {
       || (!state.home && !updated.home && date(state.now)!==date(updated.now));
     applyState(updated);
     if (changed || $('fault').textContent) render();
+    if (!previous && state.locked && !state.reason) unlock();
   } catch (e) {
     if (ticket===generation && state===previous) {
       $('loading').hidden=true;
@@ -407,5 +435,174 @@ async function refresh() {
     }
   }
 }
+
+// Credentials are entered only in the OS dialog. The browser receives the
+// verified identity and a short-lived reference to the pending registration.
+let draft, connectionBot;
+async function task(dialog, description, run) {
+  if (pending.size) return;
+  const feedback=dialog?.querySelector('.feedback');
+  const warning=dialog?.querySelector('.warning');
+  if (warning) warning.textContent='';
+  if (feedback) feedback.textContent=description;
+  const controls=dialog ? [...dialog.querySelectorAll('button:not(:disabled),select:not(:disabled)')] : [];
+  controls.forEach(el=>el.disabled=true);
+  const ticket={op:'settings'};
+  pending.add(ticket);
+  ++generation;
+  render();
+  try { await run(); }
+  catch (error) {
+    const msg=errorText(error.message);
+    if (dialog?.open && warning) warning.textContent=msg;
+    else note(msg);
+    resync=true;
+  } finally {
+    if (feedback) feedback.textContent='';
+    controls.forEach(el=>el.disabled=false);
+    pending.delete(ticket);
+    ++generation;
+    render();
+    if (!pending.size && resync) { resync=false; refresh(); }
+  }
+}
+for (const id of ['connect','archive','setup']) {
+  $(id).oncancel=e=>{ if (pending.size) e.preventDefault(); };
+}
+$('openManager').onclick=()=>task($('setup'),'',async()=>{
+  const result=await api({op:'open-manager'});
+  if (!/^http:\/\/127\.0\.0\.1:47821\/#[-_\w]{43}$/.test(result.location)) throw new Error('manager-unavailable');
+  location.replace(result.location);
+});
+function unlock(op='unlock') {
+  return task(null,'',async()=>applyState(await api({op})));
+}
+$('unlock').onclick=()=>unlock();
+$('importKey').onclick=()=>unlock('import-key');
+
+function openConnection(b) {
+  connectionBot=b;
+  $('connectTitle').textContent=b ? b.bot.name+' の接続設定' : '最初に接続を確認';
+  $('accountIntro').textContent=b ?
+    'このトークンを使う登録は '+b.linked+' 件です。接続を確認すると、参加中のサーバーや投稿権限を確認できます。' :
+    '次の専用画面で Discord の Bot トークンを入力してください。サーバーを選んで登録すると、この端末に保存されます。';
+  $('selection').hidden=$('attach').hidden=true;
+  $('enterToken').hidden=!!b;
+  $('checkBot').hidden=$('replaceToken').hidden=$('removeToken').hidden=!b;
+  $('connect').querySelector('.warning').textContent='';
+  $('connect').showModal();
+}
+$('connection').onclick=()=>openConnection(bot());
+$('connect').onclose=()=>{
+  if (draft) api({op:'discard',draft}).catch(()=>{});
+  draft=connectionBot=undefined;
+  $('inviteUrl').value='';
+  $('guilds').replaceChildren();
+  for (const id of ['identity','allowed','denied','mentions','silentRoles']) $(id).textContent='';
+};
+function resetAccess() { $('access').hidden=$('attach').hidden=true; }
+$('guilds').onchange=resetAccess;
+function queryAccount(op) {
+  return task($('connect'),'Discord に接続しています…',async()=>{
+    resetAccess();
+    if (op!=='recheck') $('selection').hidden=true;
+    const data=await api({op,bot:connectionBot?.id,draft});
+    draft=data.draft;
+    $('identity').textContent='接続済み · '+data.bot.name+' ('+data.bot.id+')';
+    $('inviteUrl').value=data.invite;
+    $('invitation').open=!data.guilds.length;
+    const chosen=data.guilds.find(g=>g.id===connectionBot?.guild.id);
+    $('guilds').replaceChildren(...data.guilds.map(g=>new Option(g.name+' ('+g.id+')',g.id)));
+    if (chosen) $('guilds').value=chosen.id;
+    if (!data.guilds.length) $('guilds').add(new Option('招待後に一覧を更新してください',''));
+    $('inspect').hidden=!data.guilds.length;
+    $('selection').hidden=false;
+  });
+}
+$('enterToken').onclick=()=>queryAccount('connect');
+$('checkBot').onclick=()=>queryAccount('check');
+$('recheck').onclick=()=>queryAccount('recheck');
+$('inviteUrl').onclick=e=>e.target.select();
+$('inspect').onclick=()=>task($('connect'),'チャンネルとロールを調べています…',async()=>{
+  resetAccess();
+  const data=await api({op:'inspect',draft,guildId:$('guilds').value});
+  const show=items=>items.map(i=>i.name+' ('+i.id+')').join('、') || 'なし';
+  $('allowed').textContent='投稿可能　'+show(data.channels);
+  $('denied').textContent='投稿不可　'+show(data.deniedChannels);
+  $('mentions').textContent='通知可能　'+show(data.roles.filter(r=>r.mentionable));
+  $('silentRoles').textContent='通知不可　'+show(data.roles.filter(r=>!r.mentionable));
+  $('access').hidden=false;
+  $('attach').hidden=state.bots.some(b=>b.bot.id===data.bot.id && b.guild.id===data.guild.id);
+  $('access').scrollIntoView({block:'nearest'});
+});
+for (const [id,op,msg] of [['attach','attach','停止中の Bot を登録しました'],
+  ['replaceToken','replace','トークンを変更しました'],['removeToken','revoke','この端末からトークンを削除しました']]) {
+  $(id).onclick=()=>{
+    if (op==='revoke' && !confirm('この端末からトークンを削除しますか？ 同じ Bot を使う登録にも適用されます。予約は残ります。Discord 側での失効には Developer Portal で再発行してください。')) return;
+    task($('connect'),'接続設定を更新しています…',async()=>{
+      let result;
+      try { result=await api({op,bot:connectionBot?.id,draft,guildId:$('guilds').value}); }
+      catch (e) {
+        if (op==='attach') {
+          $('selection').hidden=true;
+          resetAccess();
+          $('accountIntro').textContent='接続をもう一度確認して、サーバーを選び直してください。';
+          $('connect').scrollTop=0;
+        }
+        throw e;
+      }
+      applyState(result);
+      if (op==='attach') {
+        current=state.bots.at(-1)?.id;
+        day=''; tab='plans'; month=null;
+      }
+      draft=undefined;
+      $('connect').close();
+      note(msg);
+    });
+  };
+}
+
+function listSnapshots(names) {
+  $('snapshots').replaceChildren(...names.map(n=>new Option(n,n)));
+  if (!names.length) $('snapshots').add(new Option('バックアップはまだありません',''));
+  $('restore').hidden=!names.length;
+}
+function openArchive() {
+  const locked=state.locked;
+  $('archiveTitle').textContent=locked ? 'バックアップの鍵を復元' : 'バックアップと復元';
+  $('archiveHelp').textContent=locked ?
+    'バックアップを選び、作成時のパスワードを入力します。鍵の復元後に「バックアップと復元」から予約を復元できます。' :
+    'Bot を停止してから操作してください。予約と履歴の複製に、パスワードで保護した保存用鍵を添えます。トークンはこの端末のみに残ります。';
+  $('createBackup').hidden=!!locked;
+  $('restore').textContent=locked ? '鍵を復元' : '復元する';
+  $('restoreHelp').textContent=locked ? '移行時は元のフォルダー名のまま backups にコピーしてください。' :
+    '現在の予約を退避してから復元します。過去分と再試行待ちは保留になります。投稿済みか確認して予約し直してください。';
+  listSnapshots([]);
+  $('archive').showModal();
+  task($('archive'),'一覧を確認しています…',async()=>{
+    listSnapshots((await api({op:'backups'})).names);
+  });
+}
+$('backup').onclick=$('emptyBackup').onclick=$('recoverKey').onclick=openArchive;
+$('createBackup').onclick=()=>task($('archive'),'12文字以上のパスワードを専用画面で2回入力します。',async()=>{
+  const {saved}=await api({op:'backup'});
+  listSnapshots((await api({op:'backups'})).names);
+  $('snapshots').value=saved;
+  $('archiveHelp').textContent='保存しました。'+(state.version.includes('-rc.') ? '.cordette-rc' : '.cordette')+'/backups/'+saved+' をフォルダーごと保管してください。パスワードは復旧時に必要です。';
+});
+$('restore').onclick=()=>{
+  const name=$('snapshots').value;
+  const recover=state.locked;
+  if (!name || !confirm(name+' から'+(recover ? '鍵' : '予約と履歴')+'を復元しますか？')) return;
+  task($('archive'),'復元しています…',async()=>{
+    const result=await api({op:recover?'recover-key':'restore',name});
+    current=month=undefined; day=''; tab='plans';
+    for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
+    applyState(result);
+    note(recover ? '鍵を復元しました。予約を移すには「バックアップと復元」を開きます。' :
+      '復元しました。保留中の予約は '+result.restored.paused+' 件です。');
+  });
+};
 refresh();
 setInterval(refresh,5000);

@@ -19,7 +19,7 @@ using Microsoft.Web.WebView2.WinForms;
 internal sealed class Cordette : Form {
     private readonly WebView2 view = new WebView2();
     private readonly ToolStrip bar = new ToolStrip();
-    private readonly ToolStripButton home;
+    private readonly ToolStripButton home, manage;
     private readonly ToolStripLabel message = new ToolStripLabel();
     private readonly Dictionary<string,string> settings = new Dictionary<string,string>();
     private readonly string root = AppDomain.CurrentDomain.BaseDirectory;
@@ -67,9 +67,12 @@ internal sealed class Cordette : Form {
         bar.Padding = new Padding(12,6,8,6);
         bar.Font = new Font("Yu Gothic UI",10);
         home = AddAction("ホーム", () => Open(false));
-        AddAction("接続を確認", () => Utility(true));
-        AddAction("Bot を管理", () => Open(true));
-        AddAction("バックアップ", () => Utility(false));
+        if (settings.ContainsKey("CORDETTE_RC_CHECK_GUILD")) AddAction("接続を確認", () => Utility(true));
+        manage = AddAction("Bot を管理", () => Open(true));
+        if (settings.ContainsKey("CORDETTE_RC_STORAGE_KEY")) {
+            AddAction("Live（環境変数）", () => Open(true, true));
+            AddAction("バックアップ", () => Utility(false));
+        }
         message.Margin = new Padding(12,2,4,2);
         message.ForeColor = Color.FromArgb(74,69,135);
         bar.Items.Add(message);
@@ -117,6 +120,11 @@ internal sealed class Cordette : Form {
             core.NewWindowRequested += (s,e) => e.Handled = true;
             core.PermissionRequested += (s,e) => e.State = CoreWebView2PermissionState.Deny;
             core.NavigationStarting += (s,e) => {
+                if (!test && mode == "home" && origin != null && e.IsUserInitiated && e.Uri == origin + "open-manager") {
+                    e.Cancel = true;
+                    BeginInvoke((Action)(() => manage.PerformClick()));
+                    return;
+                }
                 e.Cancel = origin == null ? e.Uri != "about:blank" :
                     !e.Uri.StartsWith(origin, StringComparison.Ordinal);
             };
@@ -236,9 +244,9 @@ internal sealed class Cordette : Form {
         }
     }
 
-    private async Task<string> Decide(bool live) {
+    private async Task<string> Decide(bool live, bool fromEnvironment = false) {
         string key;
-        bool ready = live && settings.TryGetValue("CORDETTE_RC_STORAGE_KEY",out key) &&
+        bool ready = !fromEnvironment || settings.TryGetValue("CORDETTE_RC_STORAGE_KEY",out key) &&
                      Regex.IsMatch(key,@"\A[0-9a-fA-F]{64}\z");
         string profile = test ? "test" : ready ? "ready" : "setup";
         string current = server == null || server.HasExited ? "idle" : mode;
@@ -260,8 +268,8 @@ internal sealed class Cordette : Form {
         }
     }
 
-    private async Task Open(bool live) {
-        string decision = await Decide(live);
+    private async Task Open(bool live, bool fromEnvironment = false) {
+        string decision = await Decide(live, fromEnvironment);
         if (closing || decision == "keep") return;
         if (decision == "setup") {
             message.Text = "64桁の16進数で保存用鍵を設定した端末から Cordette.exe を起動してください。";
@@ -286,10 +294,11 @@ internal sealed class Cordette : Form {
         if (hadPage && !closing) await Navigate("about:blank");
         if (closing) return;
         if (test) Environment.ExitCode = 12;
-        var child = Worker("server.mjs --desktop", live);
+        bool useVault = live && !fromEnvironment;
+        var child = Worker("server.mjs --desktop", live && !useVault);
         server = child;
         try {
-            byte[] command = Encoding.ASCII.GetBytes(live ? "LIVE\n" : "HOME\n");
+            byte[] command = Encoding.ASCII.GetBytes(useVault ? "MANAGE\n" : live ? "LIVE\n" : "HOME\n");
             child.StandardInput.BaseStream.Write(command,0,command.Length);
             child.StandardInput.BaseStream.Flush();
             var result = child.StandardOutput.ReadLineAsync();
@@ -307,7 +316,7 @@ internal sealed class Cordette : Form {
             mode = live ? "live" : "home";
             home.Visible = live;
             view.Visible = true;
-            message.Text = live ? "テスト用 Bot · 送信前に内容を確認" : "";
+            message.Text = !live ? "" : useVault ? "端末の資格情報を使用中" : "環境変数を使用中";
             return;
         } catch {
             message.Text = "起動できません。保存用鍵と起動中のアプリを確認してください。";

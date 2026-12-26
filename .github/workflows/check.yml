@@ -54,9 +54,12 @@ jobs:
       - name: Install, run and remove the Ubuntu package
         if: runner.os == 'Linux'
         run: |
-          sudo dpkg -i target/dist/*/Cordette-*-linux-x64.deb
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends dbus-daemon libglib2.0-bin gnome-keyring \
+            libsecret-tools zenity ./target/dist/*/Cordette-*-linux-x64.deb
           test -x /usr/bin/cordette-rc
           test -f /usr/share/applications/cordette-rc.desktop
+          timeout 60s bash scripts/test-keyring.sh /opt/cordette-rc
           /opt/cordette-rc/runtime/node scripts/smoke.mjs /opt/cordette-rc
           /opt/cordette-rc/runtime/node scripts/recovery.mjs /opt/cordette-rc
           sudo dpkg --remove cordette-rc

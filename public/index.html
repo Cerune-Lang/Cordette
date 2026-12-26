@@ -71,12 +71,19 @@
     <p id="intro">Discord に届けるリマインダーを、<wbr>ここから作りましょう。</p>
     <p id="liveIntro" hidden>接続名とサーバー ID を用意してください。<wbr>登録後に投稿先を選べます。</p>
     <div class="choices">
+      <button class="primary" hidden id="unlock">予約を開く</button>
       <button class="primary" id="firstBot" aria-haspopup="dialog"><span aria-hidden="true">＋</span> 最初の Bot を登録</button>
       <button id="tryDemo">
         <svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path d="M5 4Q5 2 7 3L17 9Q18 10 17 11L7 17Q5 18 5 16Z" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>
         デモを試す
       </button>
     </div>
+    <p id="keyWarning" class="warning" role="alert"></p>
+    <div class="choices" id="recovery" hidden>
+      <button id="importKey">以前の保存用鍵を入力</button>
+      <button id="recoverKey">バックアップの鍵を復元</button>
+    </div>
+    <button id="emptyBackup" hidden>バックアップと復元</button>
     <small id="demoHelp">デモは架空の Bot を使い、<wbr>投稿は画面の中だけで試せます。</small>
   </main>
   <p id="returning"></p>
@@ -92,6 +99,7 @@
     <div class="subhead">サーバーと Bot</div>
     <div id="accounts"></div>
     <button id="register" class="dashed">＋ Bot を登録</button>
+    <button id="backup" hidden>バックアップと復元</button>
     <div class="sidefoot">この端末で管理中<br>時刻の表示は日本時間です<br><span id="version"></span></div>
   </aside>
   <main>
@@ -103,7 +111,7 @@
       <div>
         <div class="statusline"><h2 id="bot"></h2><span class="pill" id="status"></span></div>
         <p id="next"></p>
-        <div class="actions"><button id="toggle"></button><button id="refresh">投稿先を更新</button><button hidden id="forget">登録解除</button></div>
+        <div class="actions"><button id="toggle"></button><button id="refresh">投稿先を更新</button><button id="connection" hidden>接続設定</button><button hidden id="forget">登録解除</button></div>
       </div>
       <svg viewBox="0 0 280 162" class="art" aria-hidden="true"><use href="#letter"/></svg>
     </section>
@@ -125,29 +133,56 @@
   <header><h2 id="setupTitle">最初の Bot を登録するには</h2>
     <button type="button" class="cancel" aria-label="閉じる">×</button>
   </header>
-  <p id="devHelp" hidden>この開発版ではデモを試せます。自分の Bot には Cordette の配布版を使います。</p>
+  <p id="devHelp" hidden>開発版ではデモを試せます。自分の Bot の登録には配布版を使います。</p>
   <ol>
-    <li><strong>Discord で Bot を招待</strong>
-      <p>投稿先のサーバーに追加し、チャンネルの閲覧と送信を許可します。開発者モードでサーバー ID をコピーします。</p>
-    </li>
-    <li><strong>端末で接続名と保存用の鍵を設定</strong>
-      <p>秘密情報管理ツールで、起動するアプリにだけ次の設定を渡します。設定を変えたらアプリを開き直します。</p>
-      <details>
-        <summary>設定名を見る</summary>
-        <p>接続名を MINT にした場合</p>
-        <dl>
-          <dt id="tokenName"></dt><dd>Bot トークン</dd>
-          <dt id="checkName"></dt><dd>接続確認用のサーバー ID</dd>
-          <dt id="keyName"></dt><dd>保存用の鍵（ランダムな32バイトを16進数64桁で指定）。次回も同じ鍵を使います。</dd>
-        </dl>
-      </details>
-    </li>
-    <li><strong>接続を確認して登録</strong>
-      <p id="openLive"></p>
-      <p>登録画面に入力するのは接続名とサーバー ID だけです。Bot は停止中の状態で追加されます。</p>
-    </li>
+    <li><strong>トークンを用意</strong><p>Discord Developer Portal で作成した Bot のトークンを、登録時に開く専用の入力画面に貼り付けます。</p></li>
+    <li><strong>サーバーを選択</strong><p>参加中のサーバーから選びます。初めて招待するときは、接続を確認したあとにリンクを作れます。</p></li>
+    <li><strong>投稿先を確認</strong><p>チャンネルとロールを確認して登録します。予約は Bot の起動後に処理されます。</p></li>
   </ol>
-  <footer><button class="primary cancel" type="button">ホームに戻る</button></footer>
+  <p id="vaultHelp">この端末の資格情報ストアにトークンと保存用の鍵を保管します。</p>
+  <div class="warning" role="alert"></div>
+  <footer>
+    <button class="cancel" type="button">戻る</button>
+    <a href="/open-manager" id="desktopManage" hidden>Bot を管理</a>
+    <button class="primary" id="openManager" hidden>Bot を管理</button>
+  </footer>
+</dialog>
+<dialog id="connect" aria-labelledby="connectTitle">
+  <header><h2 id="connectTitle">Bot の登録</h2><button class="cancel" aria-label="閉じる">×</button></header>
+  <p id="accountIntro"></p>
+  <div class="actions">
+    <button class="primary" id="enterToken">トークンを入力</button>
+    <button id="checkBot">接続を確認</button>
+    <button id="replaceToken">トークンを変更</button>
+    <button id="removeToken">トークンを削除</button>
+  </div>
+  <section id="selection" hidden>
+    <h3 id="identity"></h3>
+    <label>参加中のサーバー<select id="guilds"></select></label>
+    <div class="actions"><button id="inspect">投稿権限を確認</button><button id="recheck">一覧を更新</button></div>
+    <details id="invitation">
+      <summary>Bot をサーバーに招待</summary>
+      <p>リンクをブラウザで開き、招待先を選びます。招待後は「一覧を更新」を押してください。接続確認から2分を過ぎたら、もう一度接続してください。</p>
+      <label>招待リンク<input id="inviteUrl" readonly></label>
+      <small>要求する権限はチャンネルの閲覧とメッセージの送信です。</small>
+    </details>
+    <div id="access" hidden>
+      <h3>チャンネルとロール</h3>
+      <p id="allowed"></p><p id="denied"></p><p id="mentions"></p><p id="silentRoles"></p>
+      <small>取得できたチャンネルを表示しています。投稿先が見つからないときは管理者に閲覧権限をご確認ください。</small>
+    </div>
+  </section>
+  <p class="feedback" role="status"></p><p class="warning" role="alert"></p>
+  <footer><button class="cancel">閉じる</button><button id="attach" class="primary" hidden>停止中で登録</button></footer>
+</dialog>
+<dialog id="archive" aria-labelledby="archiveTitle">
+  <header><h2 id="archiveTitle">バックアップと復元</h2><button class="cancel" aria-label="閉じる">×</button></header>
+  <p id="archiveHelp"></p>
+  <button id="createBackup" class="primary">バックアップを作成</button>
+  <label>保存したバックアップ<select id="snapshots"></select></label>
+  <small id="restoreHelp"></small>
+  <p class="feedback" role="status"></p><p class="warning" role="alert"></p>
+  <footer><button class="cancel">閉じる</button><button id="restore">復元する</button></footer>
 </dialog>
 <dialog id="editor" aria-labelledby="editorTitle">
   <form id="form">

@@ -34,6 +34,38 @@ async function openRuntime(profile, storageKey) {
   }
 }
 
+async function openManager() {
+  // Keep one listener for the database, including while the GUI restores a backup.
+  if (process.env.NODE_DEBUG || process.env.NODE_DEBUG_NATIVE || process.env.NODE_OPTIONS ||
+      process.execArgv.some(arg=>/^--(inspect|trace|report|diagnostic|heapsnapshot|tls-keylog)/.test(arg))) {
+    throw problem('manager-unavailable');
+  }
+  const profile=installed();
+  const { Connections }=await import('./lib/connections.mjs');
+  const { systemVault }=await import('./lib/vault.mjs');
+  const { Discord }=await import('./lib/discord.mjs');
+  const manager=new Connections({dir:profile.dir,vault:systemVault(),discord:new Discord(),
+    edition:build.prefix==='CORDETTE_RC_' ? 'rc' : 'stable'});
+  const view=data=>({...data,desktop:Boolean(desktop),version:build.label,epoch:manager.generation});
+  const listener=await listen({port:47821,runtime:{
+    get generation() { return manager.generation; },
+    state:()=>view(manager.state()),
+    manage:async body=>{
+      if (body.epoch!==manager.generation) throw problem('stale');
+      return view(await manager.manage(body));
+    }
+  }});
+  const timer=setInterval(()=>manager.tick(),5000);
+  let stopping=false;
+  return {url:listener.url,async stop(){
+    if (stopping) return;
+    stopping=true;
+    clearInterval(timer);
+    await manager.shutdown();
+    listener.server.close(()=>manager.close());
+  }};
+}
+
 async function main() {
   let [mode = '--home',...rest] = process.argv.slice(2);
   // On Windows the installed window keeps this pipe open for the life
@@ -42,12 +74,26 @@ async function main() {
       && !process.stdin.isTTY && !process.stdout.isTTY) {
     desktop = createInterface({input:process.stdin});
     const [command] = await Promise.race([once(desktop,'line'),once(desktop,'close')]);
-    mode = command === 'HOME' ? '--home' : command === 'DEMO' ? '--demo' : command === 'LIVE' ? '--live' : null;
+    mode = command === 'HOME' ? '--home' : command === 'DEMO' ? '--demo' : command === 'LIVE' ? '--live' : command === 'MANAGE' ? '--manage' : null;
     if (!mode) desktop.close();
   }
-  if (rest.length || !['--home','--demo','--live'].includes(mode)) {
-    console.error('node server.mjs [--home | --demo | --live]');
+  if (rest.length || !['--home','--demo','--live','--manage'].includes(mode)) {
+    console.error('node server.mjs [--home | --demo | --live | --manage]');
     process.exitCode = 2;
+    return;
+  }
+  process.umask(0o077);
+  if (mode==='--manage') {
+    if (!desktop && !process.stdout.isTTY) throw problem('invalid-session');
+    const manager=await openManager();
+    console.log(manager.url);
+    if (desktop) {
+      serving=true;
+      desktop.once('close',manager.stop);
+      if (desktop.closed) await manager.stop();
+    }
+    process.once('SIGINT',manager.stop);
+    process.once('SIGTERM',manager.stop);
     return;
   }
   const live = mode === '--live';
@@ -59,12 +105,13 @@ async function main() {
     process.exitCode = 2;
     return;
   }
-  process.umask(0o077);
   if (live) mkdirSync(profile.dir,{recursive:true,mode:0o700});
 
-  const common = { desktop: Boolean(desktop), version: build.label };
+  const common = { desktop: Boolean(desktop), version: build.label,
+    ...(build.prefix && mode==='--demo' ? {directDemo:true} : {}) };
   let runtime;
   let changing;
+  let manager;
   let stopping = false;
   async function changeDemo() {
     if (runtime) {
@@ -80,7 +127,7 @@ async function main() {
   const session = {
     generation: 0,
     state() {
-      if (stopping) throw problem('stopped');
+      if (stopping || manager) throw problem('stopped');
       if (runtime) return { ...runtime.state(), ...common, home: false };
       return { ...common, home: true, demo: false, bots: [], reminders: [], history: [], fault: null };
     },
@@ -88,6 +135,21 @@ async function main() {
       if (stopping) throw problem('stopped');
       if (changing) throw problem('busy');
       const { op } = body;
+      if (op==='open-manager' && !desktop && build.prefix && mode==='--home' &&
+          !runtime && !manager && Object.keys(body).length===1) {
+        // The desktop window uses its own confirmed MANAGE handshake. Portable
+        // launchers move to a fresh origin and session before opening the vault.
+        this.generation++;
+        changing=openManager();
+        try {
+          manager=await changing;
+          server.close();
+          clearInterval(timer);
+          return {location:manager.url};
+        } catch { throw problem('manager-unavailable'); }
+        finally { changing=undefined; }
+      }
+      if (manager) throw problem('stopped');
       if (op === 'demo' || op === 'home') {
         if (live || op !== (runtime ? 'home' : 'demo') || Object.keys(body).length !== 1) {
           throw problem('unknown-operation');
@@ -125,6 +187,7 @@ async function main() {
     stopping = true;
     clearInterval(timer);
     if (changing) await Promise.allSettled([changing]);
+    if (manager) return manager.stop();
     await runtime?.shutdown();
     server.close(() => runtime?.close());
   };
