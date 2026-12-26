@@ -184,12 +184,17 @@ test('stop cancels in-flight and queued restarts while other operations remain g
   });
   const startup = f.manager.resume();
   await began.promise;
+  const statuses=()=>f.manager.state().bots.map(bot=>bot.resuming);
+  assert.deepEqual(statuses(),['checking','queued']);
   await assert.rejects(f.manager.setRestoreBots(false),{publicCode:'busy'});
   assert.equal(await f.manager.autoBackup(),false);
   await f.act('stop',1);
+  assert.deepEqual(statuses(),[undefined,'queued']);
   await f.act('stop',2);
+  assert.deepEqual(statuses(),[undefined,undefined]);
   result.resolve(catalog(token,'11'));
   assert.deepEqual(active(await startup),[]);
+  assert.deepEqual(statuses(),[undefined,undefined]);
   await f.restart();
   assert.deepEqual(active(await f.manager.resume()),[]);
 });

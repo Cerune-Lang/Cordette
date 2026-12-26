@@ -167,9 +167,24 @@ test('restore is opt-in and daily snapshots cover an unlocked UTC day, including
   assert.equal(snapshots,1);
   await again.checkBackup(mgr,()=>{throw new Error('private');},next);
   assert.equal(again.appearance.settingsAlert,'backup-unavailable');
+  const saved=await save(again,await read(again,mgr),{theme:'sky'},mgr);
+  assert.equal(saved.settingsAlert,'backup-unavailable');
   await again.checkBackup(mgr,()=>[],next+120000);
   assert.equal(snapshots,1);
   await again.checkBackup(mgr,()=>[],next+3600000);
   assert.equal(snapshots,2);
   assert.equal(again.appearance.settingsAlert,null);
+});
+
+test('saving a theme and recovering a backup keep the failed restart visible',async t=>{
+  const settings=new AppSettings(fixture(t));
+  const manager={locked:false,setRestoreBots(){},resume(){throw new Error('private');}};
+  await save(settings,await read(settings,manager),{restoreBots:true,dailyBackup:true},manager);
+  await settings.resume(manager);
+  await settings.checkBackup(manager,()=>{throw new Error('private');},0);
+  const saved=await save(settings,await read(settings,manager),{theme:'dark'},manager);
+  assert.equal(saved.settingsAlert,'resume-failed');
+  assert.deepEqual(saved.otherAlerts,['backup-unavailable']);
+  await settings.checkBackup(manager,()=>['1970-01-01-Abcdef'],900000);
+  assert.deepEqual(settings.appearance,{theme:'dark',settingsAlert:'resume-failed'});
 });

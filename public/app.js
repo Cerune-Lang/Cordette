@@ -85,6 +85,7 @@ function destination(items,id) {
 const channel = id => destination(bot().channels,id);
 const account = b => state.demo ? b.guild.name+' · '+b.bot.name
   : b.guild.name+' ('+b.guild.id+') · '+b.bot.name+' ('+b.bot.id+')';
+const canStop = b => !!b && (b.active || !!b.resuming || b.id===startingBot);
 const stoppingBot = id => [...pending].some(p=>p.op==='stop' && p.bot===id);
 const list = () => state[tab==='plans' ? 'reminders' : 'history'].filter(r=>r.bot===current);
 function note(t) {
@@ -201,13 +202,13 @@ function render() {
   }
   if (!bot()) current = state.bots[0]?.id;
   const b=bot();
-  const busy=pending.size>0;
+  const busy=pending.size>0 || !!state.restoring;
   const empty=!state.demo && !b;
   $('loading').hidden=true;
   $('start').hidden=!empty;
   $('dashboard').hidden=empty;
   document.documentElement.dataset.theme=state.theme || 'lilac';
-  const alert=state.settingsAlert ? errorText(state.settingsAlert) : '';
+  const alert=[state.settingsAlert,...(state.otherAlerts || [])].filter(Boolean).map(errorText).join(' ');
   if ($('settingsAlert').textContent!==alert) $('settingsAlert').textContent=alert;
   $('homeSettings').disabled=$('appSettings').disabled=busy && !settings.open;
   $('settingsFields').disabled=busy;
@@ -216,7 +217,7 @@ function render() {
   $('exitDemo').hidden=!state.demo;
   $('exitDemo').disabled=busy;
   if (empty) showStart(busy);
-  const starting=!!b && startingBot===current;
+  const stoppable=canStop(b);
   const stopping=stoppingBot(current);
   $('register').disabled=$('forget').disabled=$('refresh').disabled=busy;
   document.querySelectorAll('dialog button[type="submit"]').forEach(el=>el.disabled=busy);
@@ -247,11 +248,13 @@ function render() {
   $('new').textContent=plans ? '＋ 予約を作る' : '＋ 最初の予約を作る';
   $('guild').textContent=b ? b.guild.name + '  /  ' + b.bot.name : 'セットアップ';
   $('new').disabled=busy || !b?.channels.length;
-  $('forget').hidden=!b || b.active || b.sending;
+  $('forget').hidden=!b || stoppable || b.sending;
   $('toggle').hidden=$('refresh').hidden=!b;
-  $('toggle').disabled=stopping || (busy && !b?.active && !starting);
-  $('toggle').textContent=stopping ? '停止処理中…' : b?.active || starting ? 'Ⅱ  停止する':'▷  起動する';
-  $('status').textContent=stopping ? '停止処理中' : starting ? '起動確認中' :
+  $('toggle').disabled=stopping || (busy && !stoppable);
+  $('toggle').textContent=stopping ? '停止処理中…' : stoppable ? 'Ⅱ  停止する':'▷  起動する';
+  $('status').textContent=stopping ? '停止処理中' :
+    b?.resuming==='queued' ? '再開待ち' : b?.resuming==='checking' ? '再開確認中' :
+    b && startingBot===current ? '起動確認中' :
     b?.sending ? '処理中' : b?.active ? '● 稼働中':'停止中';
   $('status').className=b?.active ? 'pill good':'pill';
   $('status').hidden=!b;
@@ -415,7 +418,7 @@ $('addForm').onsubmit=e=>{
 };
 document.querySelectorAll('.cancel').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('toggle').onclick=()=>{
-  const active=bot().active || startingBot===current;
+  const active=canStop(bot());
   if (!active && !state.demo && !confirm(account(bot())+' に投稿します。直近5分以内の未送信の予約も対象です。起動しますか？')) return;
   change({op:active?'stop':'start',bot:current},active?'次回以降の送信を停止しました':'予約の処理を開始しました');
 };
@@ -578,7 +581,8 @@ async function saveSettings(reset) {
       throw e;
     }
     state.theme=result.values.theme;
-    state.settingsAlert=result.warning;
+    state.settingsAlert=result.settingsAlert || result.warning;
+    state.otherAlerts=result.otherAlerts;
     settings.close();
     note(reset ? '初期値に戻しました' : capabilities.persistent ? 'アプリ設定を保存しました' : 'テーマを一時的に変更しました');
   });
