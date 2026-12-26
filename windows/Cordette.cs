@@ -19,6 +19,7 @@ using Microsoft.Web.WebView2.WinForms;
 internal sealed class Cordette : Form {
     private readonly WebView2 view = new WebView2();
     private readonly ToolStrip bar = new ToolStrip();
+    private readonly ToolStripButton home;
     private readonly ToolStripLabel message = new ToolStripLabel();
     private readonly Dictionary<string,string> settings = new Dictionary<string,string>();
     private readonly string root = AppDomain.CurrentDomain.BaseDirectory;
@@ -43,7 +44,7 @@ internal sealed class Cordette : Form {
 
     private Cordette(bool selfTest) {
         test = selfTest;
-        // Keep bot tokens out of the embedded browser and demo subprocess.
+        // Keep credentials out of the embedded browser and the home and demo session.
         foreach (DictionaryEntry item in Environment.GetEnvironmentVariables()) {
             string name = (string)item.Key;
             if (name.StartsWith("CORDETTE_", StringComparison.OrdinalIgnoreCase)) {
@@ -65,7 +66,7 @@ internal sealed class Cordette : Form {
         bar.BackColor = Color.White;
         bar.Padding = new Padding(12,6,8,6);
         bar.Font = new Font("Yu Gothic UI",10);
-        AddAction("デモ", () => Open(false));
+        home = AddAction("ホーム", () => Open(false));
         AddAction("接続を確認", () => Utility(true));
         AddAction("Bot を管理", () => Open(true));
         AddAction("バックアップ", () => Utility(false));
@@ -79,7 +80,7 @@ internal sealed class Cordette : Form {
         Shown += async delegate { await Start(); };
     }
 
-    private void AddAction(string label, Func<Task> action) {
+    private ToolStripButton AddAction(string label, Func<Task> action) {
         var button = new ToolStripButton(label);
         button.Padding = new Padding(7,3,7,3);
         button.Click += async delegate {
@@ -91,6 +92,7 @@ internal sealed class Cordette : Form {
             finally { if (!closing) bar.Enabled = true; busy = false; }
         };
         bar.Items.Add(button);
+        return button;
     }
 
     private async Task Start() {
@@ -122,16 +124,7 @@ internal sealed class Cordette : Form {
             if (closing) return;
             await Open(false);
             if (test) {
-                Environment.ExitCode = 19;
-                if (await Decide(true) != "reject") throw new InvalidDataException();
-                Environment.ExitCode = 20;
-                await WaitForButton("停止する");
-                await core.ExecuteScriptAsync("document.getElementById('toggle').click()");
-                Environment.ExitCode = 21;
-                await WaitForButton("起動する");
-                await Open(false);
-                Environment.ExitCode = 22;
-                await WaitForButton("停止する");
+                await TestHomeAndDemo(core);
                 Environment.ExitCode = 0;
                 Close();
             } else bar.Enabled = true;
@@ -141,11 +134,55 @@ internal sealed class Cordette : Form {
         }
     }
 
-    private async Task WaitForButton(string label) {
+    private async Task TestHomeAndDemo(CoreWebView2 core) {
+        Environment.ExitCode = 19;
+        if (mode != "home" || await Decide(true) != "reject") throw new InvalidDataException();
+        const string welcome = "enabled('firstBot') && enabled('tryDemo') && " +
+            "el('accounts').childElementCount === 0 && !visible('new') && !visible('exitDemo')";
+        const string demo = "enabled('toggle') && enabled('exitDemo') && " +
+            "el('mode').textContent.includes('デモ') && ";
+        Environment.ExitCode = 20;
+        await WaitForPage(welcome);
+        await core.ExecuteScriptAsync("document.getElementById('firstBot').click()");
+        Environment.ExitCode = 21;
+        await WaitForPage("el('setup').open && visible('setup')");
+        await core.ExecuteScriptAsync("document.getElementById('setup').close()");
+        await WaitForPage("!el('setup').open && enabled('tryDemo')");
+        await core.ExecuteScriptAsync("document.getElementById('tryDemo').click()");
+        Environment.ExitCode = 22;
+        await WaitForPage(demo + "el('toggle').textContent.includes('停止する')");
+        await core.ExecuteScriptAsync("document.getElementById('toggle').click()");
+        Environment.ExitCode = 23;
+        await WaitForPage(demo + "el('toggle').textContent.includes('起動する')");
+        await core.ExecuteScriptAsync("document.getElementById('toggle').click()");
+        Environment.ExitCode = 24;
+        await WaitForPage(demo + "el('toggle').textContent.includes('停止する')");
+        // A newly registered demo bot has no reminders or history.
+        Environment.ExitCode = 25;
+        await core.ExecuteScriptAsync("document.getElementById('register').click()");
+        await WaitForPage("el('add').open");
+        await core.ExecuteScriptAsync("document.getElementById('key').value='TEST';" +
+            "document.getElementById('guildId').value='3';document.getElementById('addForm').requestSubmit()");
+        await WaitForPage("!el('add').open && enabled('new') && !visible('schedule')");
+        Environment.ExitCode = 26;
+        await core.ExecuteScriptAsync("document.getElementById('new').click()");
+        await WaitForPage("el('editor').open");
+        await core.ExecuteScriptAsync("document.getElementById('channel').selectedIndex=1;" +
+            "document.getElementById('title').value='Reminder';document.getElementById('content').value='Hello';" +
+            "document.getElementById('form').requestSubmit()");
+        await WaitForPage("!el('editor').open && visible('schedule') && visible('grid') && " +
+            "el('cards').childElementCount === 1 && !visible('log') && enabled('exitDemo')");
+        Environment.ExitCode = 27;
+        await core.ExecuteScriptAsync("document.getElementById('exitDemo').click()");
+        await WaitForPage(welcome);
+    }
+
+    private async Task WaitForPage(string condition) {
+        string script = "(()=>{const el=id=>document.getElementById(id);" +
+            "const visible=id=>!!el(id)?.getClientRects().length;" +
+            "const enabled=id=>visible(id) && !el(id).disabled;" +
+            "return " + condition + "})()";
         for (int i=0; i<100; ++i) {
-            string script = "(()=>{const b=document.getElementById('toggle');" +
-                "return !!b && !b.disabled && b.textContent.includes('" + label + "') && " +
-                "document.getElementById('mode').textContent.includes('デモ')})()";
             if (view.CoreWebView2.Source.StartsWith(origin, StringComparison.Ordinal) &&
                     await view.CoreWebView2.ExecuteScriptAsync(script) == "true") return;
             await Task.Delay(200);
@@ -168,6 +205,7 @@ internal sealed class Cordette : Form {
     }
 
     private Process Worker(string args, bool live) {
+        if (test && live) throw new InvalidOperationException();
         var info = Child("node.exe", args);
         foreach (var name in new[] {"USERPROFILE","LOCALAPPDATA"}) {
             string value = Environment.GetEnvironmentVariable(name);
@@ -200,13 +238,13 @@ internal sealed class Cordette : Form {
 
     private async Task<string> Decide(bool live) {
         string key;
-        bool ready = settings.TryGetValue("CORDETTE_RC_STORAGE_KEY",out key) &&
+        bool ready = live && settings.TryGetValue("CORDETTE_RC_STORAGE_KEY",out key) &&
                      Regex.IsMatch(key,@"\A[0-9a-fA-F]{64}\z");
         string profile = test ? "test" : ready ? "ready" : "setup";
         string current = server == null || server.HasExited ? "idle" : mode;
         string args = "project run desktop --manifest Cerune.toml --allow-read . --route vm -- " +
-                      current + (live ? " live " : " demo ") + profile;
-        // No home, tokens, storage key or session URL go to the decision program.
+                      current + (live ? " live " : " home ") + profile;
+        // Only public mode and profile names reach the decision program.
         using (var p = Process.Start(Child("cerune.exe", args))) {
             p.StandardInput.Close();
             var output = p.StandardOutput.ReadToEndAsync();
@@ -229,15 +267,17 @@ internal sealed class Cordette : Form {
             message.Text = "64桁の16進数で保存用鍵を設定した端末から Cordette.exe を起動してください。";
             return;
         }
-        if ((decision == "confirm-demo" && !live) || (decision == "confirm-live" && live && !test)) {
+        if (!test && decision == (live ? "confirm-live" : "confirm-home")) {
             if (MessageBox.Show(this, live
                 ? "実際の Bot の管理に切り替えますか？"
-                : "現在の処理を終了して新しいデモを開きますか？",
+                : "Bot の予約処理を停止してホームに戻りますか？",
                 Text, MessageBoxButtons.OKCancel) != DialogResult.OK) return;
-        } else if (decision != "open-demo" || live) {
+        } else if (decision != "open-home" || live ||
+                   (mode == "live" && server != null && !server.HasExited)) {
             throw new InvalidDataException();
         }
         view.Visible = false;
+        home.Visible = true;
         message.Text = "切り替えています…";
         // Discard the previous document and its polling timer before reusing a port.
         bool hadPage = origin != null;
@@ -249,7 +289,7 @@ internal sealed class Cordette : Form {
         var child = Worker("server.mjs --desktop", live);
         server = child;
         try {
-            byte[] command = Encoding.ASCII.GetBytes(live ? "LIVE\n" : "DEMO\n");
+            byte[] command = Encoding.ASCII.GetBytes(live ? "LIVE\n" : "HOME\n");
             child.StandardInput.BaseStream.Write(command,0,command.Length);
             child.StandardInput.BaseStream.Flush();
             var result = child.StandardOutput.ReadLineAsync();
@@ -263,9 +303,11 @@ internal sealed class Cordette : Form {
             if (test) Environment.ExitCode = 13;
             await Navigate(address);
             if (closing) return;
-            this.mode = live ? "live" : "demo";
+            // The page switches between registration and demo within one HOME worker.
+            mode = live ? "live" : "home";
+            home.Visible = live;
             view.Visible = true;
-            message.Text = live ? "テスト用 Bot · 送信前に内容を確認" : "デモ · 架空のデータ";
+            message.Text = live ? "テスト用 Bot · 送信前に内容を確認" : "";
             return;
         } catch {
             message.Text = "起動できません。保存用鍵と起動中のアプリを確認してください。";

@@ -13,21 +13,25 @@ LAUNCHER = b"""#!/bin/sh
 set -eu
 usage() { echo 'Usage: cordette-rc [demo|check|live|backup]' >&2; exit 2; }
 [ "$#" -le 1 ] || usage
-case "${1-demo}" in
-  demo)   script=Cordette ;;
-  check)  script=Check ;;
-  live)   script=Live ;;
-  backup) script=Backup ;;
-  *)      usage ;;
-esac
+if [ "$#" -eq 0 ]; then
+  script=Cordette
+else
+  case "$1" in
+    demo)   script=Demo ;;
+    check)  script=Check ;;
+    live)   script=Live ;;
+    backup) script=Backup ;;
+    *)      usage ;;
+  esac
+fi
 self=$(/usr/bin/readlink -f -- "$0")
 exec "${self%/*}/../../opt/cordette-rc/$script.sh"
 """
 MENU = b"""[Desktop Entry]
 Type=Application
 Name=Cordette RC
-Comment=Open the offline Cordette demo
-Exec=/usr/bin/cordette-rc demo
+Comment=Open Cordette to set up a bot or try the demo
+Exec=/usr/bin/cordette-rc
 Terminal=true
 Categories=Network;
 """

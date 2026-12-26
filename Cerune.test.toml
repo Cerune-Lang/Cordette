@@ -144,29 +144,45 @@ stdin = "L 20 -1\nend\n"
 termination = "normal"
 stdout = ""
 
-[tests.desktop-first-demo]
+[tests.desktop-first-home]
 target = "desktop"
 routes = ["hir", "mir", "ssa", "vm"]
-args = ["idle", "demo", "setup"]
-[tests.desktop-first-demo.expect]
+args = ["idle", "home", "setup"]
+[tests.desktop-first-home.expect]
 termination = "normal"
-stdout = "open-demo\n"
+stdout = "open-home\n"
 
-[tests.desktop-test-restart]
+[tests.desktop-first-home-ready]
 target = "desktop"
 routes = ["hir", "mir", "ssa", "vm"]
-args = ["demo", "demo", "test"]
-[tests.desktop-test-restart.expect]
+args = ["idle", "home", "ready"]
+[tests.desktop-first-home-ready.expect]
 termination = "normal"
-stdout = "open-demo\n"
+stdout = "open-home\n"
+
+[tests.desktop-test-home]
+target = "desktop"
+routes = ["hir", "mir", "ssa", "vm"]
+args = ["idle", "home", "test"]
+[tests.desktop-test-home.expect]
+termination = "normal"
+stdout = "open-home\n"
+
+[tests.desktop-keep-home]
+target = "desktop"
+routes = ["hir", "mir", "ssa", "vm"]
+args = ["home", "home", "setup"]
+[tests.desktop-keep-home.expect]
+termination = "normal"
+stdout = "keep\n"
 
 [tests.desktop-leave-live]
 target = "desktop"
 routes = ["hir", "mir", "ssa", "vm"]
-args = ["live", "demo", "ready"]
+args = ["live", "home", "ready"]
 [tests.desktop-leave-live.expect]
 termination = "normal"
-stdout = "confirm-demo\n"
+stdout = "confirm-home\n"
 
 [tests.desktop-keep-live]
 target = "desktop"
@@ -179,7 +195,7 @@ stdout = "keep\n"
 [tests.desktop-missing-key]
 target = "desktop"
 routes = ["hir", "mir", "ssa", "vm"]
-args = ["demo", "live", "setup"]
+args = ["home", "live", "setup"]
 [tests.desktop-missing-key.expect]
 termination = "normal"
 stdout = "setup\n"
@@ -187,7 +203,7 @@ stdout = "setup\n"
 [tests.desktop-enter-live]
 target = "desktop"
 routes = ["hir", "mir", "ssa", "vm"]
-args = ["demo", "live", "ready"]
+args = ["home", "live", "ready"]
 [tests.desktop-enter-live.expect]
 termination = "normal"
 stdout = "confirm-live\n"
@@ -195,15 +211,31 @@ stdout = "confirm-live\n"
 [tests.desktop-test-blocks-live]
 target = "desktop"
 routes = ["hir", "mir", "ssa", "vm"]
-args = ["live", "live", "test"]
+args = ["home", "live", "test"]
 [tests.desktop-test-blocks-live.expect]
+termination = "normal"
+stdout = "reject\n"
+
+[tests.desktop-test-rejects-live-session]
+target = "desktop"
+routes = ["hir", "mir", "ssa", "vm"]
+args = ["live", "live", "test"]
+[tests.desktop-test-rejects-live-session.expect]
+termination = "normal"
+stdout = "reject\n"
+
+[tests.desktop-demo-is-in-page]
+target = "desktop"
+routes = ["hir", "mir", "ssa", "vm"]
+args = ["home", "demo", "ready"]
+[tests.desktop-demo-is-in-page.expect]
 termination = "normal"
 stdout = "reject\n"
 
 [tests.desktop-unknown-current]
 target = "desktop"
 routes = ["hir", "mir", "ssa", "vm"]
-args = ["other", "demo", "test"]
+args = ["other", "home", "test"]
 [tests.desktop-unknown-current.expect]
 termination = "normal"
 stdout = "reject\n"
@@ -227,7 +259,7 @@ stdout = "reject\n"
 [tests.desktop-missing-profile]
 target = "desktop"
 routes = ["hir", "mir", "ssa", "vm"]
-args = ["idle", "demo"]
+args = ["idle", "home"]
 [tests.desktop-missing-profile.expect]
 termination = "normal"
 stdout = "reject\n"
@@ -235,7 +267,7 @@ stdout = "reject\n"
 [tests.desktop-extra-argument]
 target = "desktop"
 routes = ["hir", "mir", "ssa", "vm"]
-args = ["demo", "live", "ready", "extra"]
+args = ["home", "live", "ready", "extra"]
 [tests.desktop-extra-argument.expect]
 termination = "normal"
 stdout = "reject\n"

@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-Windows の配布版では [Cordette.exe](../../windows/Cordette.cs) がデモ用サーバーを起動します。この試験では [Cerune のアプリ](src/demo.ceru) がその役を担当します。サーバーが動いている間に [テスト](../../scripts/smoke.mjs) が架空の予約を読み、再起動を依頼します。
+RC4 の Windows アプリは [Cordette.exe](../../windows/Cordette.cs) がホームを開き、「デモを試す」を押すと架空の Bot と予約が表示されます。この試験では [Cerune のアプリ](src/demo.ceru) が `DEMO` を送ってデモを直接起動します。[テスト](../../scripts/smoke.mjs) は架空の予約を読み、デモの再起動を依頼します。
 
 ## Windows で試す
 
@@ -15,7 +15,7 @@ $kit = 'target/Cordette-v0.1.0-rc.3-windows-x64'
 & "$kit/runtime/node.exe" scripts/smoke.mjs $kit --session ../Cerune/target/debug/cerune.exe
 ```
 
-通常の配布試験に続いて、HIR・MIR・SSA・VM ごとにデモを2回起動します。成功すると各経路の `Verified demo restart and shutdown` と最後に `Cordette demo smoke check passed.` が表示されます。
+この例では公開済みの RC3 に合わせてホームの確認を省き、デモの動作を確認します。続いて HIR・MIR・SSA・VM の各経路でデモを2回起動します。成功すると各経路の `Verified demo restart and shutdown` と最後に `Cordette demo smoke check passed.` が表示されます。
 
 | 操作 | 確認する結果 |
 | --- | --- |

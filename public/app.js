@@ -94,12 +94,12 @@ async function change(body,msg,modal) {
   try {
     const updated=await api(body);
     if (ticket!==generation) return;
-    state=updated;
+    applyState(updated);
     if (body.op==='stop' && body.bot===startingBot) startingBot=undefined;
     if (body.op==='register') current=state.bots.at(-1)?.id;
     if (['save','register','forget'].includes(body.op)) { tab='plans'; day=''; }
     modal?.close();
-    note(msg);
+    if (msg) note(msg);
   } catch (e) {
     resync=true;
     if (ticket!==generation) return;
@@ -109,11 +109,56 @@ async function change(body,msg,modal) {
     pending.delete(body);
     if (body.op==='start') startingBot=undefined;
     render();
+    if (body.op==='home' && state.home) $('tryDemo').focus();
+    if (body.op==='demo' && state.demo) $('exitDemo').focus();
     if (!pending.size && resync) {
       resync=false;
       refresh();
     }
   }
+}
+
+function applyState(updated) {
+  if (state && (state.demo!==updated.demo || state.home!==updated.home)) {
+    current=month=editing=undefined;
+    tab='plans';
+    day='';
+    note('');
+    for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
+    $('form').reset();
+    $('addForm').reset();
+    for (const id of ['cards','grid','channel','role','summary','filter']) $(id).replaceChildren();
+  }
+  state=updated;
+}
+
+function showStart(busy) {
+  const home=state.home;
+  $('edition').textContent=(home ? '' : 'Bot 管理 · ')+state.version;
+  $('greeting').textContent=home ? 'Cordette へようこそ' : '最初の Bot を迎えましょう';
+  $('intro').hidden=!home;
+  $('firstBot').setAttribute('aria-controls',home ? 'setup' : 'add');
+  $('tryDemo').hidden=$('demoHelp').hidden=!home;
+  $('tryDemo').disabled=$('firstBot').disabled=busy;
+  $('liveIntro').hidden=home;
+  $('returning').hidden=!home;
+  $('returning').textContent=
+    state.version==='dev' ? '開発版ではデモを利用できます。実際の登録には配布版をご利用ください。' :
+    state.desktop ? '登録済みの方は、上の「Bot を管理」から予約を開けます。' :
+    '登録済みの方は Live.cmd、./Live.sh または cordette-rc live で予約を開けます。';
+}
+
+function openSetup() {
+  const prefix=state.version.includes('-rc.') || state.version==='dev' ? 'CORDETTE_RC_' : 'CORDETTE_';
+  $('tokenName').textContent=prefix+'TOKEN_MINT';
+  $('checkName').textContent=prefix+'CHECK_GUILD';
+  $('keyName').textContent=prefix+'STORAGE_KEY';
+  $('devHelp').hidden=state.version!=='dev';
+  $('openLive').textContent=state.desktop ?
+    'この案内を閉じ、上の「接続を確認」で投稿先を確認してから「Bot を管理」を開きます。' :
+    'Windows は Check.cmd → Live.cmd、Ubuntu は cordette-rc check → cordette-rc live、Linux 展開版は ./Check.sh → ./Live.sh の順に実行します。';
+  $('setup').querySelector('details').open=false;
+  $('setup').showModal();
 }
 
 function render() {
@@ -124,20 +169,42 @@ function render() {
   if (!bot()) current = state.bots[0]?.id;
   const b=bot();
   const busy=pending.size>0;
+  const empty=!state.demo && !b;
+  $('loading').hidden=true;
+  $('start').hidden=!empty;
+  $('dashboard').hidden=empty;
+  $('exitDemo').hidden=!state.demo;
+  $('exitDemo').disabled=busy;
+  if (empty) showStart(busy);
   const starting=!!b && startingBot===current;
   const stopping=stoppingBot(current);
   $('register').disabled=$('forget').disabled=$('refresh').disabled=busy;
   document.querySelectorAll('dialog button[type="submit"]').forEach(el=>el.disabled=busy);
-  $('mode').textContent=(state.demo ? 'デモ · 外部送信なし' : '実運用 · Discord に投稿') + ' · ' + state.version;
+  $('mode').textContent=state.home ? '' : state.demo ? 'デモ · 外部送信なし' : '実運用 · Discord に投稿';
+  $('version').textContent=state.version;
   $('fault').textContent=state.fault ? '予約処理が停止しました。端末の設定を確認してください。' : '';
   $('accounts').replaceChildren(...state.bots.map(a=>{
-    const item=button('',()=>{ current=a.id; day=''; render(); },'account');
+    const item=button('',()=>{
+      current=a.id;
+      month=null;
+      tab='plans';
+      day='';
+      render();
+      $('accounts').querySelector('[aria-pressed=true]').focus();
+    },'account');
     item.setAttribute('aria-pressed',a.id===current);
     const label=node('span',a.bot.name);
     label.append(node('small',a.guild.name));
     item.append(node('span',[...a.bot.name][0],'avatar'),label);
     return item;
   }));
+  const plans=state.reminders.filter(r=>r.bot===current).length;
+  const history=state.history.some(r=>r.bot===current);
+  $('schedule').hidden=!plans && !history;
+  $('log').hidden=!history;
+  if (!history && tab==='log') { tab='plans'; day=''; }
+  $('new').hidden=!b?.channels.length;
+  $('new').textContent=plans ? '＋ 予約を作る' : '＋ 最初の予約を作る';
   $('guild').textContent=b ? b.guild.name + '  /  ' + b.bot.name : 'セットアップ';
   $('new').disabled=busy || !b?.channels.length;
   $('forget').hidden=!b || b.active || b.sending;
@@ -150,12 +217,20 @@ function render() {
   $('status').hidden=!b;
   $('bot').textContent=b ? b.bot.name : '最初の Bot を登録しましょう';
   const next=state.reminders.find(r=>r.bot===current && r.due);
-  $('next').textContent= !b ? '接続名とサーバー ID を用意してください。' :
+  $('next').textContent= !b ? 'デモ用の Bot を登録するか、デモを終了してホームに戻れます。' :
     !b.channels.length ? '投稿先がありません。Bot の権限を確認して更新してください。' :
+    !plans ? '投稿先と日時を選び、届けたいメッセージを書きましょう。' :
     next ? '次の予約　'+stamp(next.due)+'　'+next.title : '次の予約はまだありません。';
+  if ($('schedule').hidden) {
+    day='';
+    month=null;
+    $('grid').replaceChildren();
+    $('cards').replaceChildren();
+    return;
+  }
   $('plans').setAttribute('aria-pressed',tab==='plans');
   $('log').setAttribute('aria-pressed',tab==='log');
-  $('plans').textContent='予約一覧　'+state.reminders.filter(r=>r.bot===current).length;
+  $('plans').textContent='予約一覧　'+plans;
   $('filter').replaceChildren();
   if (day) $('filter').append(button(day+' のみ表示　×',()=>{day='';render();}));
   const rows=list().filter(r=>!day || r.due && date(r.due)===day);
@@ -280,11 +355,19 @@ $('form').onsubmit=e=>{
 };
 $('repeat').onchange=setDays;
 $('new').onclick=()=>openEditor();
-$('register').onclick=()=>{
+$('tryDemo').onclick=()=>change({op:'demo'});
+$('exitDemo').onclick=()=>change({op:'home'});
+$('firstBot').onclick=()=>state.home ? openSetup() : openRegistration();
+$('register').onclick=openRegistration;
+function openRegistration() {
+  const prefix=state.version.includes('-rc.') ? 'CORDETTE_RC_' : 'CORDETTE_';
+  $('registerHelp').textContent=state.demo ?
+    '架空の接続名と数字で試せます。デモを終了すると変更は消えます。' :
+    '端末で設定した '+prefix+'TOKEN_ に続く接続名だけを入力します。トークンは端末の設定に保管してください。';
   $('addForm').reset();
   $('add').querySelector('.warning').textContent='';
   $('add').showModal();
-};
+}
 $('addForm').onsubmit=e=>{
   e.preventDefault();
   change({op:'register',key:$('key').value,guildId:$('guildId').value},'停止中の Bot を登録しました',$('add'));
@@ -313,14 +396,16 @@ async function refresh() {
   try {
     const updated=await api();
     if (ticket!==generation || state!==previous) return;
-    const changed=!state || JSON.stringify({...state,now:0})!==JSON.stringify({...updated,now:0}) || date(state.now)!==date(updated.now);
-    state=updated;
-    if (!previous) document.querySelectorAll('.shell button').forEach(el=>el.disabled=false);
+    const changed=!state || JSON.stringify({...state,now:0})!==JSON.stringify({...updated,now:0})
+      || (!state.home && !updated.home && date(state.now)!==date(updated.now));
+    applyState(updated);
     if (changed || $('fault').textContent) render();
   } catch (e) {
-    if (ticket===generation && state===previous) $('fault').textContent=errorText(e.message);
+    if (ticket===generation && state===previous) {
+      $('loading').hidden=true;
+      $('fault').textContent=errorText(e.message);
+    }
   }
 }
-document.querySelectorAll('.shell button').forEach(el=>el.disabled=true);
 refresh();
 setInterval(refresh,5000);

@@ -2,7 +2,7 @@
 
 [日本語](README.md)
 
-The Windows release uses [Cordette.exe](../../windows/Cordette.cs) to start the server. This experiment gives that job to a [Cerune application](src/demo.ceru). While the server is running, the [test driver](../../scripts/smoke.mjs) reads fictional reminders and requests a restart.
+In RC4, [Cordette.exe](../../windows/Cordette.cs) opens Home on Windows. Choose **デモを試す** to load fictional bots and reminders. In this experiment, a [Cerune app](src/demo.ceru) sends `DEMO` to start the demo directly. The [test driver](../../scripts/smoke.mjs) reads the fictional reminders and requests a restart.
 
 ## Run on Windows
 
@@ -15,7 +15,7 @@ $kit = 'target/Cordette-v0.1.0-rc.3-windows-x64'
 & "$kit/runtime/node.exe" scripts/smoke.mjs $kit --session ../Cerune/target/debug/cerune.exe
 ```
 
-After the usual distribution checks, the test starts the demo twice per route. Look for `Verified demo restart and shutdown` for HIR, MIR, SSA and VM, followed by `Cordette demo smoke check passed.`
+The example uses the published RC3 kit, so the driver skips the Home checks and tests the demo. It then starts the demo twice per route. Look for `Verified demo restart and shutdown` for HIR, MIR, SSA and VM, followed by `Cordette demo smoke check passed.`
 
 | Action | Expected result |
 | --- | --- |
