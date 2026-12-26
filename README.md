@@ -91,3 +91,15 @@ node --test
 初版は定期投稿に集中しています。[次の開発計画](docs/operations.ja.md#今後の開発)に、コマンド、機能モジュール、ワークフローをまとめました。
 
 [配布試験](scripts/bundle.py)では、Git に記録したファイルと[指定した版の実行ファイル](scripts/runtimes.json)で梱包し、展開後に予約計算・投稿前判定・別アプリからのライブラリ利用を4経路で照合します。変更したライブラリの検出、ホームとデモの切り替え、予約の復元も確認します。Windows・Linux の x64 環境で Git と Python 3.12 以降を用意し、変更をコミットしてから `python scripts/bundle.py --installer` を実行します。Windows は .NET Framework の C# コンパイラ、Ubuntu は dpkg-deb を使います。出力先は `target/dist/<コミットID>` です。
+
+### 新しい標準定数を試す
+
+[標準定数に対応した Cerune](https://github.com/Cerune-Lang/Cerune/issues/657) の実行ファイルを用意し、Python 3.12 以降と Git を使います。以下は Cordette と Cerune のフォルダーを隣に置き、PATH に配布版の Cerune 0.12.0 がある場合の例です。
+
+```sh
+python scripts/standard_constants.py ../Cerune/target/debug/cerune
+```
+
+Windows では末尾に `.exe` を付けます。配布版の場所は `--release <実行ファイル>` でも指定できます。[検証スクリプト](scripts/standard_constants.py)は現在のコミットを一時フォルダーに展開し、配布版と開発版で同じ試験を4経路で実行します。
+
+次に、一時コピーの分換算に `std:time::units`、投稿前の検査に `std:num::limits` と `std:ascii` を使い、開発版で再実行します。各経路で変更したソースが使われ、出力と終了結果が元の期待値に一致することを確認します。UTC と日本標準時で1日を24時間とする前提は Cordette に残します。

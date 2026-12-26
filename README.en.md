@@ -91,3 +91,15 @@ node --test
 This first version focuses on reminders. See the [development plan](docs/operations.en.md#future-work) for commands, modules and workflows.
 
 [Distribution checks](scripts/bundle.py) assemble committed files and [pinned runtimes](scripts/runtimes.json), then compare scheduling, posting checks and an independent consumer on four routes after extraction. The tests also check detection of a modified library, opening and closing the demo from Home, and recovery. With Git and Python 3.12 or later on Windows or Linux x64, commit your changes and run `python scripts/bundle.py --installer`. Windows uses the .NET Framework C# compiler and Ubuntu uses dpkg-deb. Packages go to `target/dist/<commit>`.
+
+### Try new standard constants
+
+Use a [Cerune build with standard constants](https://github.com/Cerune-Lang/Cerune/issues/657), Git and Python 3.12 or later. With sibling Cordette and Cerune checkouts and the released Cerune 0.12.0 on PATH, run the following command.
+
+```sh
+python scripts/standard_constants.py ../Cerune/target/debug/cerune
+```
+
+Append `.exe` on Windows. Use `--release <executable>` to specify the released compiler. The [script](scripts/standard_constants.py) tests a temporary copy of the current commit on four routes using both compilers.
+
+It then repeats the tests with the development compiler, using `std:time::units` for minute conversion and `std:num::limits` and `std:ascii` for message checks. Each route must use the changed sources and match the original expectations for output and termination. Cordette keeps the 24-hour day assumption for UTC and JST.
