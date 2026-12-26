@@ -10,12 +10,12 @@
 
 | 環境 | ダウンロード | 使い方 |
 | --- | --- | --- |
-| Windows 11 x64 | [インストーラー（MSI）](https://github.com/Cerune-Lang/Cordette/releases/download/v0.1.0-rc.2/Cordette-v0.1.0-rc.2-windows-x64.msi) | ダブルクリックでインストールし、スタートメニューの「Cordette RC」を開く |
-| Ubuntu 24.04 x64 | [インストーラー（deb）](https://github.com/Cerune-Lang/Cordette/releases/download/v0.1.0-rc.2/Cordette-v0.1.0-rc.2-linux-x64.deb) | 保存先で `sudo apt install ./Cordette-v0.1.0-rc.2-linux-x64.deb` を実行し、`cordette-rc` に表示された URL を開く |
+| Windows 11 x64 | [インストーラー（MSI）](https://github.com/Cerune-Lang/Cordette/releases/download/v0.1.0-rc.3/Cordette-v0.1.0-rc.3-windows-x64.msi) | ダブルクリックでインストールし、スタートメニューの「Cordette RC」を開く |
+| Ubuntu 24.04 x64 | [インストーラー（deb）](https://github.com/Cerune-Lang/Cordette/releases/download/v0.1.0-rc.3/Cordette-v0.1.0-rc.3-linux-x64.deb) | 保存先で `sudo apt install ./Cordette-v0.1.0-rc.3-linux-x64.deb` を実行し、`cordette-rc` に表示された URL を開く |
 
 どちらも最初は架空の Bot で動き、約2分後にデモの予約を処理します。Windows はアプリを閉じると終了します。Ubuntu は端末で Ctrl+C を押します。
 
-[リリース候補 v0.1.0-rc.2](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.2) に Cerune と Node.js を同梱しています。Windows では [WebView2 ランタイム](https://developer.microsoft.com/microsoft-edge/webview2/)を使用します。MSI と Cordette.exe は未署名です。配布ページで SHA-256 を確認できます。展開して使える ZIP・tar.gz もあります。
+[リリース候補 v0.1.0-rc.3](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.3) に Cerune と Node.js を同梱しています。Windows では [WebView2 ランタイム](https://developer.microsoft.com/microsoft-edge/webview2/)を使用します。MSI と Cordette.exe は未署名です。配布ページで SHA-256 を確認できます。展開して使える ZIP・tar.gz もあります。
 
 | やりたいこと | 操作 |
 | --- | --- |

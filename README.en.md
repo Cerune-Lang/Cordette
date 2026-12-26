@@ -10,12 +10,12 @@ Schedule Discord reminders for multiple bots and servers. Choose a channel, a ti
 
 | Platform | Download | Start |
 | --- | --- | --- |
-| Windows 11 x64 | [Windows installer](https://github.com/Cerune-Lang/Cordette/releases/download/v0.1.0-rc.2/Cordette-v0.1.0-rc.2-windows-x64.msi) | Double-click the MSI, then open **Cordette RC** in Start. |
-| Ubuntu 24.04 x64 | [Ubuntu package](https://github.com/Cerune-Lang/Cordette/releases/download/v0.1.0-rc.2/Cordette-v0.1.0-rc.2-linux-x64.deb) | Run `sudo apt install ./Cordette-v0.1.0-rc.2-linux-x64.deb` from the download folder. Run `cordette-rc` and open the private URL it prints. |
+| Windows 11 x64 | [Windows installer](https://github.com/Cerune-Lang/Cordette/releases/download/v0.1.0-rc.3/Cordette-v0.1.0-rc.3-windows-x64.msi) | Double-click the MSI, then open **Cordette RC** in Start. |
+| Ubuntu 24.04 x64 | [Ubuntu package](https://github.com/Cerune-Lang/Cordette/releases/download/v0.1.0-rc.3/Cordette-v0.1.0-rc.3-linux-x64.deb) | Run `sudo apt install ./Cordette-v0.1.0-rc.3-linux-x64.deb` from the download folder. Run `cordette-rc` and open the private URL it prints. |
 
 The Japanese interface opens with fictional bots. The first simulated reminder fires in about two minutes. Close the Windows app or press Ctrl+C in the Ubuntu terminal to end the demo.
 
-[v0.1.0-rc.2](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.2) includes Cerune and Node.js. The Windows app uses the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). The MSI and Cordette.exe are unsigned. The release page includes SHA-256 checksums and portable ZIP and tar.gz archives.
+[v0.1.0-rc.3](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.3) includes Cerune and Node.js. The Windows app uses the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). The MSI and Cordette.exe are unsigned. The release page includes SHA-256 checksums and portable ZIP and tar.gz archives.
 
 | Task | Controls |
 | --- | --- |

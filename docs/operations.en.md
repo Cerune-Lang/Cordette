@@ -4,10 +4,10 @@
 
 ## Choose how to run Cordette
 
-The [v0.1.0-rc.2 downloads](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.2) include Cerune and Node.js. Check the version in the top left of the app. Start with the offline demo and its fictional bots.
+The [v0.1.0-rc.3 downloads](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.3) include Cerune and Node.js. Check the version in the top left of the app. Start with the offline demo and its fictional bots.
 
-- **Windows x64** — Run `Cordette-v0.1.0-rc.2-windows-x64.msi` for the current user. Choose **Cordette RC** in Start. The demo opens in an app window using the WebView2 Runtime. Closing the window stops the scheduler.
-- **Ubuntu 24.04 x64** — In the download folder run `sudo apt install ./Cordette-v0.1.0-rc.2-linux-x64.deb`. The app lives in `/opt/cordette-rc` with its launcher at `/usr/bin/cordette-rc`. As a regular user, choose **Cordette RC** from the applications menu or run `cordette-rc`.
+- **Windows x64** — Run `Cordette-v0.1.0-rc.3-windows-x64.msi` for the current user. Choose **Cordette RC** in Start. The demo opens in an app window using the WebView2 Runtime. Closing the window stops the scheduler.
+- **Ubuntu 24.04 x64** — In the download folder run `sudo apt install ./Cordette-v0.1.0-rc.3-linux-x64.deb`. The app lives in `/opt/cordette-rc` with its launcher at `/usr/bin/cordette-rc`. As a regular user, choose **Cordette RC** from the applications menu or run `cordette-rc`.
 - **Portable** — Extract the entire Windows ZIP or Linux tar.gz into a fresh folder. Run the commands below from that folder.
 
 On Ubuntu and in both portable editions, open the private URL printed in the terminal in your browser. Closing the tab leaves the scheduler running. Press Ctrl+C in the terminal to exit.
@@ -102,7 +102,7 @@ Registrations and reminders last until deleted. The history retains the last 200
 
 **Uninstall** after exiting the app. Remove Cordette RC from Installed apps on Windows, run `sudo apt remove cordette-rc` on Ubuntu or delete the portable app folder. Reminders and backups remain under `.cordette-rc` in your home directory.
 
-**To return to [portable rc.1](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.1)**, exit all copies and move the entire current `.cordette-rc` folder aside. Create an empty `.cordette-rc` and copy in just the pre-update `reminders.sqlite` backup to avoid mixing in old journal files. Run the rc.1 `.\Live.cmd` or `./Live.sh` with the original key. All bots start stopped. Compare Discord posts since the backup with the restored history. Adjust due dates for messages already delivered before starting the bots.
+**To return to [portable rc.2](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.2)**, exit all copies and move the entire current `.cordette-rc` folder aside. Create an empty `.cordette-rc` and copy in just the pre-update `reminders.sqlite` backup to avoid mixing in old journal files. Run the rc.2 `.\Live.cmd` or `./Live.sh` with the original key. All bots start stopped. Compare Discord posts since the backup with the restored history. Adjust due dates for messages already delivered before starting the bots.
 
 ## Future work
 

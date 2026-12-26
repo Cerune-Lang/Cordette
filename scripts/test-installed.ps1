@@ -128,14 +128,14 @@ try {
 
     Invoke-CordetteCheck $msi ('/i "{0}" /qn /norestart' -f $old.FullName)
     $remove = $old
-    Assert-CordetteInstall '0.1.1' '0.1.0-rc.1'
+    Assert-CordetteInstall '0.1.2' '0.1.0-rc.2'
     Invoke-CordetteCheck $node ('"{0}" "{1}" seed' -f $probe, $app)
     Invoke-CordetteCheck $msi ('/i "{0}" /qn /norestart' -f $new.FullName)
     $remove = $new
-    Assert-CordetteInstall '0.1.2' '0.1.0-rc.2'
+    Assert-CordetteInstall '0.1.3' '0.1.0-rc.3'
     Invoke-CordetteCheck $node ('"{0}" "{1}" verify' -f $probe, $app)
     Invoke-CordetteCheck $msi ('/i "{0}" /qn /norestart' -f $old.FullName) @(1603, 1638)
-    Assert-CordetteInstall '0.1.2' '0.1.0-rc.2'
+    Assert-CordetteInstall '0.1.3' '0.1.0-rc.3'
     Invoke-CordetteCheck $node ('"{0}" "{1}" verify' -f $probe, $app)
     $beforeRemoval = (Get-FileHash -LiteralPath $database).Hash
 
@@ -158,7 +158,7 @@ try {
 } finally {
     try {
         if ($remove) {
-            if ((Get-CordetteVersion) -eq '0.1.1') { $remove = $old }
+            if ((Get-CordetteVersion) -eq '0.1.2') { $remove = $old }
             Invoke-CordetteCheck $msi ('/x "{0}" /qn /norestart' -f $remove.FullName)
             if ((Get-CordetteVersion) -or (Test-Path -LiteralPath $shortcut)) {
                 throw 'Uninstall left an application registration or shortcut.'

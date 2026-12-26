@@ -4,10 +4,10 @@
 
 ## 起動方法を選ぶ
 
-[v0.1.0-rc.2 の配布物](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.2) には Cerune と Node.js が入っています。画面左上で版を確認できます。初回は架空の Bot でデモを試してください。
+[v0.1.0-rc.3 の配布物](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.3) には Cerune と Node.js が入っています。画面左上で版を確認できます。初回は架空の Bot でデモを試してください。
 
-- **Windows x64**　`Cordette-v0.1.0-rc.2-windows-x64.msi` を実行し、スタートメニューの「Cordette RC」を開きます。現在のユーザー用にインストールされ、WebView2 ランタイムでデモが開きます。ウィンドウを閉じると予約処理も終了します。
-- **Ubuntu 24.04 x64**　ダウンロード先で `sudo apt install ./Cordette-v0.1.0-rc.2-linux-x64.deb` を実行します。アプリは `/opt/cordette-rc`、起動コマンドは `/usr/bin/cordette-rc` です。一般ユーザーでアプリ一覧の「Cordette RC」を選ぶか、端末から `cordette-rc` を実行します。
+- **Windows x64**　`Cordette-v0.1.0-rc.3-windows-x64.msi` を実行し、スタートメニューの「Cordette RC」を開きます。現在のユーザー用にインストールされ、WebView2 ランタイムでデモが開きます。ウィンドウを閉じると予約処理も終了します。
+- **Ubuntu 24.04 x64**　ダウンロード先で `sudo apt install ./Cordette-v0.1.0-rc.3-linux-x64.deb` を実行します。アプリは `/opt/cordette-rc`、起動コマンドは `/usr/bin/cordette-rc` です。一般ユーザーでアプリ一覧の「Cordette RC」を選ぶか、端末から `cordette-rc` を実行します。
 - **展開して使う場合**　Windows は ZIP、Linux は tar.gz を新しいフォルダーにすべて展開し、下表のコマンドをそのフォルダーから実行します。
 
 Ubuntu と展開版では端末に表示された専用 URL をブラウザで開きます。タブを閉じても処理は続きます。終了するには端末で Ctrl+C を押します。
@@ -108,7 +108,7 @@ Windows アプリを閉じるか端末で Ctrl+C を押すと、送信中の投�
 
 **削除する場合**は、アプリの終了後に Windows の「インストールされているアプリ」で「Cordette RC」をアンインストールするか、Ubuntu で `sudo apt remove cordette-rc` を実行します。展開版は展開したフォルダーを削除します。ホームの `.cordette-rc` に予約とバックアップが残ります。
 
-**[rc.1 展開版](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.1) に戻す場合**は、すべての版を終了し、現在の `.cordette-rc` フォルダー全体を退避します。空の `.cordette-rc` を作り、更新前に保管した `reminders.sqlite` だけをコピーすると、古い書込み記録の混入を防げます。元の鍵を渡して rc.1 の `.\Live.cmd` または `./Live.sh` を実行します。Bot はすべて停止中です。バックアップ以降の投稿を Discord 側の履歴と照合し、送信済みの回を飛ばせるよう次回日時を調整してから起動します。
+**[rc.2 展開版](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.2) に戻す場合**は、すべての版を終了し、現在の `.cordette-rc` フォルダー全体を退避します。空の `.cordette-rc` を作り、更新前に保管した `reminders.sqlite` だけをコピーすると、古い書込み記録の混入を防げます。元の鍵を渡して rc.2 の `.\Live.cmd` または `./Live.sh` を実行します。Bot はすべて停止中です。バックアップ以降の投稿を Discord 側の履歴と照合し、送信済みの回を飛ばせるよう次回日時を調整してから起動します。
 
 ## 今後の開発
 
