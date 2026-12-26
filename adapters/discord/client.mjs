@@ -2,6 +2,7 @@
 const API = 'https://discord.com/api/v10';
 const TIMEOUT_MS = 10_000;
 const MESSAGES = 'POST /channels/:id/messages';
+const GUILD_PAGE = 200;
 
 function failure(code, uncertain = false) {
   const error = new Error(code);
@@ -24,8 +25,10 @@ function permissions(value) {
   return BigInt.asUintN(64, BigInt(value));
 }
 
-function named(item, name = item?.name) {
-  requireValue(snowflake(item?.id) && typeof name === 'string' && name.length > 0);
+function named(item, token, name = item?.name) {
+  requireValue(snowflake(item?.id) && typeof name === 'string' && name.trim() && !name.includes('\0'));
+  // Return only display fields, even if an upstream response echoes credentials.
+  requireValue(item.id !== token && !name.includes(token));
   return { id: item.id, name };
 }
 
@@ -216,18 +219,54 @@ export class DiscordClient {
     }
   }
 
-  async discover(token, guildId) {
+  async #bot(token) {
     requireValue(typeof token === 'string' && /^[A-Za-z0-9._-]{1,1024}$/.test(token), 'invalid-token');
-    requireValue(snowflake(guildId), 'invalid-guild');
     const user = await this.#request(token, 'GET /users/@me', '', '/users/@me');
-    const bot = named(user, user.username);
-    requireValue(user.bot === true);
+    requireValue(user.bot === true && typeof user.username === 'string');
+    return named(user, token, user.username);
+  }
+
+  async account(token) {
+    const bot = await this.#bot(token);
+    const guilds = [];
+    const seen = new Set();
+    let after = 0n;
+    while (true) {
+      // Snowflakes can exceed Number.MAX_SAFE_INTEGER. Advance only past this page.
+      const path = '/users/@me/guilds?limit=' + GUILD_PAGE + '&after=' + after;
+      const page = await this.#request(token, 'GET /users/@me/guilds', '', path);
+      requireValue(Array.isArray(page) && page.length <= GUILD_PAGE);
+      let last = after;
+      for (const item of page) {
+        const guild = named(item, token);
+        const id = BigInt(guild.id);
+        requireValue(id > after && !seen.has(guild.id));
+        seen.add(guild.id);
+        guilds.push(guild);
+        if (id > last) last = id;
+      }
+      if (page.length < GUILD_PAGE) break;
+      after = last;
+    }
+    // VIEW_CHANNEL (1024) and SEND_MESSAGES (2048).
+    const invite = 'https://discord.com/oauth2/authorize?client_id=' + bot.id + '&scope=bot&permissions=3072';
+    return { bot, guilds, invite };
+  }
+
+  async discover(token, guildId) {
+    const { bot, guild, roles, channels } = await this.inspect(token, guildId);
+    return { bot, guild, roles, channels };
+  }
+
+  async inspect(token, guildId) {
+    requireValue(snowflake(guildId), 'invalid-guild');
+    const bot = await this.#bot(token);
     const base = '/guilds/' + guildId;
     const guild = await this.#request(token, 'GET /guilds/:id', guildId, base);
     requireValue(guild.id === guildId && Array.isArray(guild.roles));
     const roles = guild.roles.map(role => {
       requireValue(typeof role?.mentionable === 'boolean');
-      return { ...named(role), mentionable: role.mentionable };
+      return { ...named(role, token), mentionable: role.mentionable };
     });
     const member = await this.#request(token, 'GET /guilds/:id/members/:bot', guildId, base + '/members/' + bot.id);
     const channels = await this.#request(token, 'GET /guilds/:id/channels', guildId, base + '/channels');
@@ -236,10 +275,21 @@ export class DiscordClient {
       ...roles.map(role => 'R ' + Number(role.id === guildId) + Number(role.mentionable))
     ]);
     roles.forEach((role, i) => { role.mentionable = answers[channels.length + i]; });
+    const allowed = [];
+    const deniedChannels = [];
+    const seen = new Set();
+    for (const [i, channel] of channels.entries()) {
+      requireValue(snowflake(channel.id) && !seen.has(channel.id));
+      seen.add(channel.id);
+      if (channel.type !== 0 && channel.type !== 5) continue;
+      const destination = named(channel, token);
+      if (answers[i]) allowed.push(destination);
+      else deniedChannels.push(destination);
+    }
     return {
-      bot, guild: named(guild),
+      bot, guild: named(guild, token),
       roles: roles.filter(role => role.id !== guildId),
-      channels: channels.filter((_, i) => answers[i]).map(c => named(c))
+      channels: allowed, deniedChannels
     };
   }
 

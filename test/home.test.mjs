@@ -84,7 +84,7 @@ test('default Home authenticates changes and isolates each demo on the same list
   assert.deepEqual(await send(), { status: 200, body: home });
   assert.equal((await send(undefined, false)).status, 403);
   assert.equal((await send({ op: 'demo' }, false)).status, 403);
-  for (const body of [{ op: 'live' }, { op: 'home' }, { op: 'demo', bot: 1 },
+  for (const body of [{ op: 'live' }, { op: 'open-manager' }, { op: 'unlock' }, { op: 'home' }, { op: 'demo', bot: 1 },
     { op: 'start', bot: 1 }, { op: 'register', key: 'FAKE', guildId: '1' }]) {
     assert.deepEqual(await send(body), { status: 400, body: { error: 'unknown-operation' } });
   }

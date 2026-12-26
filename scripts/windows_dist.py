@@ -1,6 +1,7 @@
 """Build Cordette.exe and its per-user MSI from the tested Windows payload."""
 import os
 from pathlib import Path
+import re
 import subprocess
 import zipfile
 
@@ -12,9 +13,25 @@ SDK = ("https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.4443.3
        "a570cb0767db31c525040c4f889aa32cedbd71ff92d5fc2e0e98b85f9530d44b")
 WIX = ("https://github.com/wixtoolset/wix3/releases/download/wix3141rtm/wix314-binaries.zip",
        "6ac824e1642d6f7277d0ed7ea09411a508f6116ba6fae0aa5f2c7daa2ff43d31")
-PREVIOUS_MSI = ("https://github.com/Cerune-Lang/Cordette/releases/download/v0.1.0-rc.3/"
-                "Cordette-v0.1.0-rc.3-windows-x64.msi",
-                "2bb36d020b600dae5a251700e5c3db8951668247b101a8d2c36d133a7ca36d8f")
+PREVIOUS_MSI = ("https://github.com/Cerune-Lang/Cordette/releases/download/v0.1.0-rc.4/"
+                "Cordette-v0.1.0-rc.4-windows-x64.msi",
+                "055a38f182e4d3c1b60d10177dd421c537798e30e918b595997578bc62f444e9")
+
+
+def build_vault(stage, version, source):
+    """Bind the credential namespace to the edition before archiving the Windows payload."""
+    if not re.fullmatch(r"\d+\.\d+\.\d+(?:-rc\.\d+)?", version):
+        raise ValueError("Expected a release or RC version for the credential helper")
+    edition = "CORDETTE_RC" if "-rc." in version else "CORDETTE_STABLE"
+    script = stage / "Vault.cs"
+    script.write_bytes(source)
+    output = stage / "runtime/Cordette.Vault.exe"
+    csc = Path(os.environ["SystemRoot"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
+    subprocess.run([csc, "/nologo", "/utf8output", "/codepage:65001", "/platform:x64",
+                    "/target:winexe", "/optimize+", "/define:" + edition, "/out:" + str(output),
+                    "/reference:System.Windows.Forms.dll", "/reference:System.Drawing.dll",
+                    "/reference:System.Web.Extensions.dll", script], cwd=stage, check=True)
+    return output.read_bytes()
 
 
 def package(files, work, dest, version):

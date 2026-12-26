@@ -1,70 +1,83 @@
-Cordette  •  v0.1.0-rc.4
+Cordette  •  v0.1.0-rc.5
 Discord リマインダー / Discord reminders
 
 1  ホームを開く
-   Windows x64  MSI を実行し、スタートメニューの Cordette RC を開きます。
+   Windows 11 x64  MSI を実行し、スタートメニューの Cordette RC を開きます。
    WebView2 ランタイムが必要です。ウィンドウを閉じると予約処理も終了します。
    Ubuntu 24.04 x64  ダウンロード先で次のコマンドを実行します。
-   sudo apt install ./Cordette-v0.1.0-rc.4-linux-x64.deb
-   アプリ一覧の Cordette RC または一般ユーザーの端末で cordette-rc を実行します。
+   sudo apt install ./Cordette-v0.1.0-rc.5-linux-x64.deb
+   アプリ一覧の Cordette RC を選ぶか、一般ユーザーの端末で cordette-rc を実行します。
    展開版  ZIP または tar.gz をすべて展開し、Windows は Cordette.cmd、
    Linux は展開先で ./Cordette.sh を実行します。
 
-   Ubuntu と展開版では端末の URL をブラウザで開き、終了時は端末で Ctrl+C を押します。
+   Ubuntu と展開版は端末に表示された URL をブラウザで開きます。終了時は端末で Ctrl+C を押します。
    URL は管理用キーを含みます。端末とアドレスバーは共有画像から外してください。
+   操作を試すには「デモを試す」を選びます。「デモを終了」で試した内容を消してホームに戻ります。
+   Demo.cmd、cordette-rc demo、./Demo.sh はデモ専用です。
 
-   「Cordette へようこそ」の画面で目的に合わせて操作を選びます。
-   「最初の Bot を登録」から準備手順を開き、「設定名を見る」で必要な設定を確認します。
-   「デモを試す」で架空の Bot と予約が表示され、約2分後に最初のデモ投稿を確認できます。
-   「デモを終了」で試した内容を消してホームに戻ります。
-   デモを直接開くには Demo.cmd、cordette-rc demo または ./Demo.sh を使います。
+2  許可を得たテストサーバーで登録する
+   ホームの「最初の Bot を登録」→「Bot を管理」を選びます。Windows アプリでは上の
+   「Bot を管理」からも開けます。管理画面で「最初の Bot を登録」→「トークンを入力」を選び、
+   文字が伏せて表示される専用画面に Discord Developer Portal で取得したトークンを貼り付けます。
+   Bot の名前と ID を確認します。招待が必要なら「Bot をサーバーに招待」のリンクをブラウザで開き、
+   招待後に「一覧を更新」を押します。サーバーを選び、「投稿権限を確認」→「停止中で登録」と進みます。
+   予約を作り、投稿先と次回日時を確認してから「起動する」を選びます。
 
-2  許可を得たテストサーバーを使う
-   https://github.com/Cerune-Lang/Cordette/blob/v0.1.0-rc.4/docs/operations.ja.md
-   秘密情報管理ツールで起動するプロセスにだけ環境変数を渡します。
-   Check  CORDETTE_RC_TOKEN_MINT と CORDETTE_RC_CHECK_GUILD で投稿先を確認
-   Live   同じトークンと CORDETTE_RC_STORAGE_KEY で Bot の管理画面を開く
-   Backup 予約と履歴を複製。復元には元の保存用鍵が必要
+   トークンと保存用鍵は Windows 資格情報マネージャーまたは Ubuntu の Secret Service に保管します。
+   Ubuntu では libsecret-tools、zenity、解錠済みのキーリングを使います。
+   「接続設定」で接続の確認、トークンの変更と削除ができます。変更と削除は同じ接続の全登録に反映されます。
+   削除の対象は端末の保存分です。流出時は Discord Developer Portal の「Bot」で Reset Token を使います。
+   Windows アプリに CORDETTE_RC_STORAGE_KEY を渡すと「Live（環境変数）」も選べます。
 
-   Windows のインストール先は %LOCALAPPDATA%\Programs\Cordette RC です。
-   設定を渡して Cordette.exe を起動し、「接続を確認」「Bot を管理」を選びます。
-   端末からは Check.cmd、Live.cmd、Backup.cmd を使います。
-   Ubuntu は /opt/cordette-rc に入り、/usr/bin/cordette-rc から起動できます。
-   cordette-rc check、cordette-rc live、cordette-rc backup を使います。
-   Linux 展開版は ./Check.sh、./Live.sh、./Backup.sh を使います。
+3  予約を保管する・移す
+   すべての Bot を停止して送信完了を待ち、「バックアップと復元」→「バックアップを作成」を選びます。
+   復旧用のパスワードを12文字以上で決め、2回入力します。表示されたフォルダーを元の名前で丸ごと保管し、
+   パスワードは別の安全な場所に保存します。reminders.sqlite と key.bin が入り、トークンは端末に残ります。
+   移行先で最初に「Bot を管理」を開く前に、ホームディレクトリの .cordette-rc/backups/ の直下に
+   フォルダーをコピーします。「バックアップの鍵を復元」で対象を選び、「鍵を復元」でパスワードを入力します。
+   以前の保存用鍵が手元にあれば「以前の保存用鍵を入力」も使えます。
+   「バックアップと復元」で対象を選び、「復元する」を押します。現在のデータは復元前に退避されます。
+   過去分と再試行待ちは保留になります。Discord の投稿と照合し、トークンと次回日時を確認してください。
 
-   管理画面で「最初の Bot を登録」を選び、接続名とサーバー ID を入力して「確認して登録」を押します。
-   登録済みの方は、元の鍵と Bot の設定で「Bot を管理」または Live を開くと予約が表示されます。
-   投稿先と次回日時を確認してから「起動する」を押します。
+   環境変数での起動、rc.4 展開版への戻し方、データの削除については運用手順をご覧ください。
+   https://github.com/Cerune-Lang/Cordette/blob/v0.1.0-rc.5/docs/operations.ja.md
 
-3  更新する
-   Bot を停止して送信完了を待ちます。Windows の管理画面では「ホーム」に戻り、
-   「バックアップ」を選びます。端末版では Ctrl+C で Live を終了してから Backup を実行します。
-   保存用鍵はデータと異なる場所に保管します。
-   アンインストール後もホームディレクトリの .cordette-rc に予約とバックアップが残ります。
-   rc.3 展開版へ戻すときは、運用手順で更新前の複製の復元と投稿の照合方法を確認してください。
+1  Open Home
+   Windows 11 x64  Run the MSI and choose Cordette RC in Start. WebView2 is required.
+   Close the window to stop the scheduler. For portable Windows, extract the ZIP and run Cordette.cmd.
+   Ubuntu 24.04 x64  Install the deb using the command above. Choose Cordette RC from Applications
+   or run cordette-rc as your regular user. For portable Linux, extract the tar.gz and run ./Cordette.sh.
+   On Ubuntu and in portable editions, open the private URL from the terminal in your browser.
+   Keep the URL secret. Press Ctrl+C in the terminal to exit.
+   Choose デモを試す for fictional bots. デモを終了 clears the demo and returns to Home.
+   Demo.cmd, cordette-rc demo and ./Demo.sh run only the demo.
 
-Windows  •  Run the MSI, then open Cordette RC from Start (WebView2 Runtime required).
-Closing the window stops the scheduler. For the portable ZIP, extract all and open Cordette.cmd.
-Ubuntu   •  Install the .deb using the command above. Run cordette-rc or choose Cordette RC
-from the applications menu. For the portable tar.gz, extract all and run ./Cordette.sh.
-On Ubuntu and in portable editions open the private URL in your browser. Keep the link secret.
-Press Ctrl+C in the terminal to stop.
+2  Register on a test server with permission
+   Choose 最初の Bot を登録 → Bot を管理. Windows also offers Bot を管理 in the toolbar.
+   On the management screen choose 最初の Bot を登録 → トークンを入力. Paste the token from
+   the Discord Developer Portal in the masked native prompt. Verify the bot name and ID.
+   If needed, open the link under Bot をサーバーに招待 in a browser, invite the bot and choose
+   一覧を更新. Select a server, check permissions with 投稿権限を確認 and choose 停止中で登録.
+   Create a reminder. Check the channel and date before choosing 起動する to start.
 
-On Home choose 最初の Bot を登録 for setup instructions, or デモを試す for fictional bots
-and reminders. デモを終了 clears the demo and returns to Home. To start the demo directly,
-use Demo.cmd, cordette-rc demo or ./Demo.sh.
+   Windows Credential Manager or an Ubuntu Secret Service keyring stores tokens and the database key.
+   Ubuntu requires libsecret-tools, zenity and an unlocked keyring. Use 接続設定 to check the connection,
+   change a token or delete its local copy. Changes apply to all linked servers. If a token leaks,
+   use Reset Token on the Bot page of the Discord Developer Portal to invalidate it.
+   With CORDETTE_RC_STORAGE_KEY set, the Windows app also offers Live（環境変数）.
 
-Pass secrets through a secret manager to the launch process only. Start Cordette.exe from
-the installation folder with those settings or use the terminal commands listed above.
-Choose 接続を確認 (Check) to verify access, then Bot を管理 (Live) to manage real bots.
-On the first visit choose 最初の Bot を登録, enter the alias and server ID, and select
-確認して登録. Reopen Live with your original storage key and bot settings to see saved
-reminders. Check the channel and next delivery time before choosing 起動する to start.
-Before updating, stop the bots and wait for pending posts. In the Windows app choose
-ホーム, then バックアップ. In a terminal, press Ctrl+C to exit Live, then run Backup.
-Uninstalling leaves reminders and backups in .cordette-rc under your home directory.
-Keep the storage key separately. For setup and rollback to portable rc.3 see
-https://github.com/Cerune-Lang/Cordette/blob/v0.1.0-rc.4/docs/operations.en.md
+3  Back up and transfer reminders
+   Stop all bots and wait for pending posts. Choose バックアップと復元 → バックアップを作成.
+   Enter a recovery password of at least 12 characters twice. Copy the whole folder with its
+   original name. Keep the password separately. The folder contains reminders.sqlite and key.bin.
+   Bot tokens stay on this computer.
+   On the new computer, copy the folder directly under .cordette-rc/backups/ in your home directory
+   before opening Bot を管理 for the first time. Choose バックアップの鍵を復元, select the folder,
+   press 鍵を復元 and enter the password. Use 以前の保存用鍵を入力 if you have the original key.
+   Open バックアップと復元, select the folder and choose 復元する. Cordette copies the current database
+   first. Overdue reminders and pending retries are paused. Review Discord posts, tokens and next dates.
+
+   For environment settings, rollback to portable rc.4 and data removal see
+   https://github.com/Cerune-Lang/Cordette/blob/v0.1.0-rc.5/docs/operations.en.md
 
 The runtime folder includes Cerune, Node.js and their license notices.

@@ -67,6 +67,12 @@ cerune project pack --manifest Cerune.toml --allow-read . -o discord.cerupkg
 
 実際の投稿には、最新の権限と [allowed_mentions](https://docs.discord.com/developers/resources/message#allowed-mentions-object) の指定が必要です。Cordette では [Node.js の接続処理](../../adapters/discord/client.mjs) が認証、REST 通信、レート制限、送信結果の確認を担当します。ライブラリ単体で発生するのは呼出し元へ値を返す計算だけです。
 
+## Cordette で接続を確認する流れ
+
+1. [Node.js の接続処理](../../adapters/discord/client.mjs)の `account(token)` が [Bot の情報](https://docs.discord.com/developers/resources/user#get-current-user)を確認し、[参加中のサーバー](https://docs.discord.com/developers/resources/user#get-current-user-guilds)を一度に最大200件ずつ取得します。サーバーが0件のときも、Bot の名前と[招待リンク](https://docs.discord.com/developers/topics/oauth2#bot-authorization-flow)を受け取れます。招待時に求める権限は「チャンネルを見る」と「メッセージを送信」の2つです。
+2. サーバーを選ぶと、`inspect(token, guildId)` が Discord から取得したテキストチャンネルとアナウンスチャンネルに `permissions::can_post` を適用します。投稿できるチャンネルは `channels`、投稿できないチャンネルは `deniedChannels` に入ります。どちらにも目的のチャンネルが見当たらないときは、管理者に [Bot の閲覧権限](https://docs.discord.com/developers/topics/permissions#implicit-permissions)を確認してもらいます。
+3. 「投稿先を更新」を選んだときとメッセージの送信前に、`discover(token, guildId)` が最新の投稿先を確認します。Bot トークンは接続処理が扱い、Cerune には権限の数値やチャンネルの種類を渡します。
+
 ## パッケージの試験
 
 ```sh

@@ -10,19 +10,20 @@
 
 ## 配布版で試す
 
-| 環境 | ダウンロード | 使い方 |
-| --- | --- | --- |
-| Windows 11 x64 | [インストーラー（MSI）](https://github.com/Cerune-Lang/Cordette/releases/download/v0.1.0-rc.4/Cordette-v0.1.0-rc.4-windows-x64.msi) | ダブルクリックでインストールし、スタートメニューの「Cordette RC」を開く |
-| Ubuntu 24.04 x64 | [インストーラー（deb）](https://github.com/Cerune-Lang/Cordette/releases/download/v0.1.0-rc.4/Cordette-v0.1.0-rc.4-linux-x64.deb) | 保存先で `sudo apt install ./Cordette-v0.1.0-rc.4-linux-x64.deb` を実行し、`cordette-rc` に表示された URL を開く |
+以下は次のリリース候補 v0.1.0-rc.5 の手順です。[配布ページ](https://github.com/Cerune-Lang/Cordette/releases)に公開されたら、ファイル名と SHA-256 を確認してください。Cerune と Node.js は同梱しています。
 
-最初に「Cordette へようこそ」と表示されたホームが開きます。ここで目的に合わせて操作を選びます。
+| 環境 | ホームを開く方法 |
+| --- | --- |
+| Windows 11 x64 | `Cordette-v0.1.0-rc.5-windows-x64.msi` を実行し、スタートメニューで「Cordette RC」を選ぶ |
+| Ubuntu 24.04 x64 | 保存先で `sudo apt install ./Cordette-v0.1.0-rc.5-linux-x64.deb` を実行し、一般ユーザーで `cordette-rc` を起動する |
+| 展開版 | ZIP または tar.gz 全体を展開し、Windows は `.\Cordette.cmd`、Linux は `./Cordette.sh` を実行する |
 
-- **自分の Bot を使う**　「最初の Bot を登録」で、Discord での準備と配布版に渡す設定名を確認します。登録済みの方は「Bot を管理」または `Live` から保存した予約を開けます。
+Windows アプリは [WebView2 ランタイム](https://developer.microsoft.com/microsoft-edge/webview2/)を使います。MSI と Cordette.exe は未署名です。Ubuntu と展開版では、端末に表示された URL をブラウザで開きます。URL には管理用キーが含まれるため、端末とアドレスバーは手元だけで確認してください。
+
+- **自分の Bot を使う**　ホームの「最初の Bot を登録」→「Bot を管理」で管理画面を開きます。Windows アプリは上の「Bot を管理」からも開けます。
 - **操作を試す**　「デモを試す」で架空の Bot 2件と予約4件を開きます。約2分後に「送信履歴」で最初のデモ投稿を確認できます。「デモを終了」で試した内容を消してホームに戻ります。
 
-終了するには Windows アプリを閉じるか、Ubuntu の端末で Ctrl+C を押します。
-
-[リリース候補 v0.1.0-rc.4](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.4) に Cerune と Node.js を同梱しています。Windows では [WebView2 ランタイム](https://developer.microsoft.com/microsoft-edge/webview2/)を使用します。MSI と Cordette.exe は未署名です。配布ページで SHA-256 を確認できます。展開して使える ZIP・tar.gz もあります。
+終了するには Windows アプリを閉じるか、端末で Ctrl+C を押します。
 
 | やりたいこと | 操作 |
 | --- | --- |
@@ -33,11 +34,13 @@
 
 ## テスト用のサーバーで使う
 
-[運用手順](docs/operations.ja.md)に沿って Bot のトークン、接続確認用のサーバー ID、保存用の鍵を配布版に渡します。端末に表示される URL には管理用キーが含まれます。端末とアドレスバーは手元だけで確認してください。
+1. 許可を得たサーバーと [Discord Developer Portal](https://discord.com/developers/applications) で作成した Bot を用意します。管理画面で「最初の Bot を登録」→「トークンを入力」を選び、文字が伏せて表示される専用画面にトークンを貼り付けます。
+2. Discord から取得した Bot の名前と ID を確認します。招待が必要な場合は「Bot をサーバーに招待」のリンクをブラウザで開き、招待後に「一覧を更新」を押します。
+3. サーバーを選び、「投稿権限を確認」でチャンネルとロールを確認して「停止中で登録」を押します。予約を作り、投稿先と次回日時を確認してから「起動する」を押します。
 
-1. Windows では「接続を確認」で権限を調べ、「Bot を管理」を選んで切り替えを確認します。Ubuntu では `cordette-rc check` の後に `cordette-rc live` を実行し、表示された URL を開きます。
-2. 初回は「最初の Bot を迎えましょう」の画面で「最初の Bot を登録」を押し、接続名とサーバー ID を入力して「確認して登録」を選びます。登録済みなら、元の鍵で管理画面を開くと保存した Bot と予約が表示されます。
-3. 投稿先と次回日時を確認し、「起動する」を押すと予約の処理が始まります。
+トークンと予約の保存用鍵は Windows 資格情報マネージャーまたは Ubuntu の Secret Service に保存します。Ubuntu では `libsecret-tools`、`zenity`、解錠済みのキーリングを使います。[接続設定](docs/operations.ja.md#接続設定を使う)でトークンを変更できます。端末を移す前にはすべての Bot を停止し、[バックアップと復元](docs/operations.ja.md#バックアップを作る)で予約と保存用鍵を保管します。
+
+Windows アプリに `CORDETTE_RC_STORAGE_KEY` を渡すと「Live（環境変数）」も選べます。[環境変数を使う手順](docs/operations.ja.md#環境変数で既存の登録を開く)と[以前の鍵で開く手順](docs/operations.ja.md#以前の鍵で開く)も参照してください。
 
 ## Cerune で Discord の投稿先を判定する
 
@@ -58,7 +61,7 @@ cerune project run sample --manifest Cerune.toml --allow-read .
 
 ## 開発と検証
 
-Windows アプリは画面を切り替える前に、[desktop](src/desktop.ceru) に現在の画面、選んだ操作、保存用の鍵の準備状況を渡します。次の例は、ホームから Bot 管理に移る操作です。結果の `confirm-live` は、アプリが切り替えの確認を表示する合図です。3つの引数だけで判定を試せます。
+Windows アプリは画面を切り替える前に、[desktop](src/desktop.ceru) に現在の画面、選んだ操作、管理画面を開く準備ができているかを示す値を渡します。次の例は、ホームから Bot 管理に移る操作です。結果の `confirm-live` は、アプリが切り替えの確認を表示する合図です。3つの引数だけで判定を試せます。
 
 ```sh
 cerune project run desktop --manifest Cerune.toml --allow-read . --route vm -- home live ready
@@ -74,7 +77,7 @@ cd Cordette
 npm start
 ```
 
-デモを直接開くには `npm run demo` を実行します。自分の Bot の登録には配布版を使います。次のコマンドで開発用テストを実行できます。
+`npm run demo` はデモ専用です。自分の Bot の登録には配布版を使います。次のコマンドで開発用テストを実行できます。
 
 ```sh
 cerune project lock --manifest Cerune.toml --allow-read . --check

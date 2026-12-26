@@ -67,6 +67,12 @@ Compute the base using bitwise OR across the everyone role and assigned roles. F
 
 Before delivery, check current permissions and provide explicit [allowed mentions](https://docs.discord.com/developers/resources/message#allowed-mentions-object). Cordette's [Node.js adapter](../../adapters/discord/client.mjs) handles authentication, REST, rate limits and receipts. The Cerune package can be used without credentials or network access.
 
+## How Cordette checks the connection
+
+1. The [Node.js adapter](../../adapters/discord/client.mjs) calls `account(token)` to check the [bot identity](https://docs.discord.com/developers/resources/user#get-current-user) and list [servers the bot has joined](https://docs.discord.com/developers/resources/user#get-current-user-guilds) in pages of up to 200. Even with an empty list, the result includes the bot name and an [invite link](https://docs.discord.com/developers/topics/oauth2#bot-authorization-flow) requesting View Channel and Send Messages.
+2. After the user selects a server, `inspect(token, guildId)` applies `permissions::can_post` to the text and announcement channels returned by Discord. It lists available destinations in `channels` and rejected ones in `deniedChannels`. If a channel is missing from both lists, ask an administrator to check the bot’s [View Channel permission](https://docs.discord.com/developers/topics/permissions#implicit-permissions).
+3. Cordette calls `discover(token, guildId)` when you refresh the destination list and again before sending a message. The adapter handles the token and passes numeric permissions and channel types to Cerune.
+
 ## Run the package tests
 
 ```sh

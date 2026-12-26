@@ -26,6 +26,7 @@ APP = """
 server.mjs check-bot.mjs backup.mjs adapters/discord/client.mjs
 lib/cerune.mjs lib/demo.mjs lib/discord.mjs lib/edition.mjs lib/http.mjs
 lib/private-fields.mjs lib/runtime.mjs lib/schedule.mjs
+lib/vault.mjs lib/connections.mjs lib/recovery.mjs lib/backup-key.mjs
 public/index.html public/style.css public/app.js
 src/discord.ceru src/main.ceru src/schedule.ceru src/desktop.ceru
 """.split()
@@ -134,6 +135,9 @@ def build(source, revision, stage, env):
     files.update(launchers())
     files.update(runtimes(pins))
     write_files(stage, files)
+    if WIN:
+        from windows_dist import build_vault
+        files["runtime/Cordette.Vault.exe"] = build_vault(stage, version, source["windows/Vault.cs"])
     compiler = stage / CERUNE
     lib = stage.parent / "library"
     write_files(lib, {name.removeprefix("packages/discord/"): source[name] for name in LIB})
@@ -245,6 +249,8 @@ def main():
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     subprocess.run(["git", "diff", "--quiet", "HEAD", "--", "."], cwd=ROOT, check=True)
     names = [*APP, *LIB, "package.json", "scripts/runtimes.json", "scripts/app.toml", "docs/start.txt"]
+    if WIN:
+        names.append("windows/Vault.cs")
     snapshot = subprocess.check_output(["git", "archive", "--format=tar", revision, "--", *names], cwd=ROOT)
     with tarfile.open(fileobj=io.BytesIO(snapshot)) as src:
         source = {name: tar_member(src, name) for name in names}

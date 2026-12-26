@@ -10,19 +10,20 @@ Schedule Discord reminders for multiple bots and servers. Choose a channel, a ti
 
 ## Try the release candidate
 
-| Platform | Download | Start |
-| --- | --- | --- |
-| Windows 11 x64 | [Windows installer](https://github.com/Cerune-Lang/Cordette/releases/download/v0.1.0-rc.4/Cordette-v0.1.0-rc.4-windows-x64.msi) | Double-click the MSI, then open **Cordette RC** in Start. |
-| Ubuntu 24.04 x64 | [Ubuntu package](https://github.com/Cerune-Lang/Cordette/releases/download/v0.1.0-rc.4/Cordette-v0.1.0-rc.4-linux-x64.deb) | Run `sudo apt install ./Cordette-v0.1.0-rc.4-linux-x64.deb` from the download folder. Run `cordette-rc` and open the private URL it prints. |
+These steps cover the upcoming v0.1.0-rc.5. When it appears on the [releases page](https://github.com/Cerune-Lang/Cordette/releases), check the filename and SHA-256 checksum. Packages include Cerune and Node.js. The controls are in Japanese.
 
-Cordette opens on the Japanese welcome screen, **Cordette へようこそ**. Choose how to get started.
+| Platform | Open Home |
+| --- | --- |
+| Windows 11 x64 | Run `Cordette-v0.1.0-rc.5-windows-x64.msi`, then choose **Cordette RC** in Start. |
+| Ubuntu 24.04 x64 | Run `sudo apt install ./Cordette-v0.1.0-rc.5-linux-x64.deb` from the download folder. Launch `cordette-rc` as your regular user. |
+| Portable | Extract the entire ZIP or tar.gz, then run `.\Cordette.cmd` on Windows or `./Cordette.sh` on Linux. |
 
-- **Use your own bot.** Select **最初の Bot を登録** to see the Discord setup steps and the settings the packaged app needs. If you already have a bot, [open the management screen](#use-a-test-server) to see your saved reminders.
-- **Try the demo.** Select **デモを試す** to load two fictional bots and four reminders. In about two minutes, check **送信履歴** for the first simulated post. **デモを終了** clears the demo and returns to Home.
+The Windows app uses the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). The MSI and Cordette.exe are unsigned. On Ubuntu and in portable editions, open the URL from the terminal in a browser. It includes the management key. Keep your terminal and address bar private.
 
-Close the Windows app or press Ctrl+C in the Ubuntu terminal to exit.
+- **Use your own bot** — Choose **最初の Bot を登録** (register your first bot) → **Bot を管理** (manage bots). The Windows app also offers **Bot を管理** in the toolbar.
+- **Try the demo** — Choose **デモを試す** for two fictional bots and four reminders. Look in **送信履歴** after about two minutes for the first simulated delivery. Choose **デモを終了** to clear the demo and return to Home.
 
-[v0.1.0-rc.4](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.4) includes Cerune and Node.js. The Windows app uses the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). The MSI and Cordette.exe are unsigned. The release page includes SHA-256 checksums and portable ZIP and tar.gz archives.
+Close the Windows app or press Ctrl+C in the terminal to exit.
 
 | Task | Controls |
 | --- | --- |
@@ -33,11 +34,13 @@ Close the Windows app or press Ctrl+C in the Ubuntu terminal to exit.
 
 ## Use a test server
 
-Follow the [operations guide](docs/operations.en.md) to supply the packaged app with a bot token, a server ID for the access check and a storage key. Keep the terminal and browser address bar private. The URL contains the session key.
+1. Get permission to use a test server and create a bot in the [Discord Developer Portal](https://discord.com/developers/applications). On the management screen, choose **最初の Bot を登録** → **トークンを入力** and paste the token into the masked native prompt.
+2. Check the bot name and ID returned by Discord. If it needs an invitation, open the link under **Bot をサーバーに招待** in a browser. After inviting the bot, choose **一覧を更新** to refresh the list.
+3. Select a server. Choose **投稿権限を確認** to check the channels and roles, then **停止中で登録** to register the bot in a stopped state. Create a reminder, check the destination and next date, then choose **起動する** to start.
 
-1. On Windows, choose **接続を確認** to check permissions, then **Bot を管理** and confirm the switch. On Ubuntu, run `cordette-rc check`, then `cordette-rc live` and open the URL it prints.
-2. At the **最初の Bot を迎えましょう** prompt, choose **最初の Bot を登録**, enter the alias and server ID and select **確認して登録**. Returning users can open this screen with the original storage key to see saved bots and reminders.
-3. Review the channel and next delivery time, then select **起動する** to start processing reminders.
+Cordette stores tokens and the database key in Windows Credential Manager or an Ubuntu Secret Service keyring. Ubuntu needs `libsecret-tools`, `zenity` and an unlocked keyring. Use [connection settings](docs/operations.en.md#manage-connections) to change a token. Before moving to another computer, stop all bots and [back up the reminders and storage key](docs/operations.en.md#create-a-backup).
+
+When the Windows app receives `CORDETTE_RC_STORAGE_KEY`, it also offers **Live（環境変数）** for the original workflow. See [environment settings](docs/operations.en.md#use-existing-environment-settings) or [open existing data](docs/operations.en.md#open-existing-data).
 
 ## Check Discord posting permissions in Cerune
 
@@ -58,7 +61,7 @@ The first two lines show `true` for a channel that allows posting and `false` af
 
 ## Development
 
-Before switching screens, the Windows app passes the current screen, requested action and storage key readiness to [desktop](src/desktop.ceru). This example requests bot management from Home. The result, `confirm-live`, tells the app to ask for confirmation. You can try it with these three labels alone.
+Before switching screens, the Windows app passes the current screen, requested action and a readiness label to [desktop](src/desktop.ceru). This example requests bot management from Home. The result, `confirm-live`, tells the app to ask for confirmation. You can try it with these three labels alone.
 
 ```sh
 cerune project run desktop --manifest Cerune.toml --allow-read . --route vm -- home live ready

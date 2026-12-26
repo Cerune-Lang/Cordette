@@ -51,7 +51,7 @@ Section: net
 Priority: optional
 Maintainer: Cerune-Lang
 Homepage: https://github.com/Cerune-Lang/Cordette
-Depends: libc6 (>= 2.34), libgcc-s1, libstdc++6
+Depends: libc6 (>= 2.34), libgcc-s1, libstdc++6, libsecret-tools, zenity, gnome-keyring | org.freedesktop.secrets
 Description: Cordette release candidate for managing Discord reminders
  Includes the offline demo and bundled Cerune and Node.js runtimes.
 """
