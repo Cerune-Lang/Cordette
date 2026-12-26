@@ -20,13 +20,37 @@ $app = Join-Path $env:LOCALAPPDATA 'Programs\Cordette RC'
 $exe = Join-Path $app 'Cordette.exe'
 $shortcut = Join-Path ([Environment]::GetFolderPath('Programs', 'DoNotVerify')) 'Cordette RC.lnk'
 
+# Read these two product registrations through Windows Installer itself.
+$installer = New-Object -ComObject WindowsInstaller.Installer
+function Get-CordetteProductCode([string]$Path) {
+    $db = $installer.OpenDatabase($Path, 0)
+    $view = $db.OpenView("SELECT Value FROM Property WHERE Property = 'ProductCode'")
+    [void]$view.Execute()
+    $record = $view.Fetch()
+    $code = $record.StringData(1)
+    [void]$view.Close()
+    if (!$code) { throw 'Missing MSI product code.' }
+    return $code
+}
+$codes = @((Get-CordetteProductCode $old.FullName), (Get-CordetteProductCode $new.FullName))
+if ($codes[0] -eq $codes[1]) { throw 'Expected different MSI product codes.' }
+
 function Get-CordetteVersion {
-    Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue |
-        Where-Object DisplayName -EQ 'Cordette RC' | Select-Object -ExpandProperty DisplayVersion
+    foreach ($code in $codes) {
+        $state = $installer.ProductState($code)
+        if ($state -eq -1) { continue }
+        if ($state -ne 5) { throw "Unexpected MSI product state $state." }
+        if ($installer.ProductInfo($code, 'ProductName') -cne 'Cordette RC') { throw 'Unexpected MSI name.' }
+        $installer.ProductInfo($code, 'VersionString')
+    }
 }
 
 function Invoke-CordetteCheck([string]$Program, [string]$Arguments, [int[]]$Expected = @(0)) {
-    $child = Start-Process -FilePath $Program -ArgumentList $Arguments -Environment $testEnv -PassThru -WindowStyle Hidden
+    # Keep Windows Installer on the runner's real profile. Only the app,
+    # demo and storage probes receive a temporary application home.
+    $options = @{}
+    if ($Program -ne $msi) { $options.Environment = $testEnv }
+    $child = Start-Process -FilePath $Program -ArgumentList $Arguments @options -PassThru -WindowStyle Hidden
     try {
         if (-not $child.WaitForExit(120000)) {
             $child.Kill($true)
@@ -42,7 +66,7 @@ function Invoke-CordetteCheck([string]$Program, [string]$Arguments, [int[]]$Expe
 
 function Assert-CordetteInstall([string]$Version, [string]$PackageVersion) {
     $installed = @(Get-CordetteVersion)
-    if ($installed.Count -ne 1 -or $installed[0] -ne $Version) { throw "Expected only version $Version." }
+    if ($installed.Count -ne 1 -or $installed[0] -ne $Version) { throw "Expected only version $Version. Found $($installed.Count) products [$installed]." }
     if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Missing launcher.' }
     if (-not (Test-Path -LiteralPath $shortcut -PathType Leaf)) { throw 'Missing Start menu shortcut.' }
     $link = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
@@ -117,6 +141,18 @@ try {
 
     foreach ($script in 'smoke.mjs', 'recovery.mjs') {
         Invoke-CordetteCheck $node ('"{0}" "{1}"' -f (Join-Path $PSScriptRoot $script), $app)
+    }
+    # Some Windows Server images lack the WebView2 runtime bundled with Windows 11.
+    if (!(Test-Path "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application\*\msedgewebview2.exe") -and
+        !(Test-Path "$env:LOCALAPPDATA\Microsoft\EdgeWebView\Application\*\msedgewebview2.exe")) {
+        $bootstrap = Join-Path $fixture.FullName 'MicrosoftEdgeWebview2Setup.exe'
+        Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $bootstrap
+        $signature = Get-AuthenticodeSignature -LiteralPath $bootstrap
+        if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch '^CN=Microsoft Corporation,') {
+            throw 'Unexpected WebView2 installer signature.'
+        }
+        $setup = Start-Process -FilePath $bootstrap -ArgumentList '/silent', '/install' -PassThru -WindowStyle Hidden -Wait
+        if ($setup.ExitCode) { throw "WebView2 setup failed with code $($setup.ExitCode)." }
     }
     Invoke-CordetteCheck $exe '--self-test'
 } finally {

@@ -101,7 +101,9 @@ internal sealed class Cordette : Form {
                     Environment.SpecialFolder.LocalApplicationData), "Cordette RC", "WebView2"),
                 IsInPrivateModeEnabled = true
             };
+            if (test) Environment.ExitCode = 10;
             await view.EnsureCoreWebView2Async();
+            if (test) Environment.ExitCode = 11;
             var core = view.CoreWebView2;
             core.Settings.AreDefaultContextMenusEnabled = false;
             core.Settings.AreDevToolsEnabled = false;
@@ -119,10 +121,13 @@ internal sealed class Cordette : Form {
             if (closing) return;
             await Open(false);
             if (test) {
+                Environment.ExitCode = 20;
                 await WaitForButton("停止する");
                 await core.ExecuteScriptAsync("document.getElementById('toggle').click()");
+                Environment.ExitCode = 21;
                 await WaitForButton("起動する");
                 await Open(false);
+                Environment.ExitCode = 22;
                 await WaitForButton("停止する");
                 Environment.ExitCode = 0;
                 Close();
@@ -200,6 +205,7 @@ internal sealed class Cordette : Form {
         await StopServer();
         if (hadPage && !closing) await Navigate("about:blank");
         if (closing) return;
+        if (test) Environment.ExitCode = 12;
         var child = Worker("server.mjs --desktop", live);
         server = child;
         try {
@@ -214,6 +220,7 @@ internal sealed class Cordette : Form {
                 throw new InvalidDataException();
             var uri = new Uri(address);
             origin = uri.GetLeftPart(UriPartial.Authority) + "/";
+            if (test) Environment.ExitCode = 13;
             await Navigate(address);
             if (closing) return;
             view.Visible = true;
