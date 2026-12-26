@@ -90,6 +90,8 @@ node --test
 
 [Calendar tests](Cerune.test.toml) run on HIR, MIR, SSA and the VM. The [weekly checks](tests/schedule.ceru) cover all 128 selections including one-time reminders across leap day, New Year and the last week of 2099. [Local HTTP](test/http.test.mjs), [permissions and rate limits](test/discord.test.mjs) and [recovery](test/runtime.test.mjs) use test responses and temporary data.
 
+Run `node scripts/check-resume-ui.mjs` for the [restart controls test](scripts/check-resume-ui.mjs). It uses a temporary Chrome profile to cancel a queued restart and an active check, then verifies that editing is available again. Pass the path to Chrome as an argument if the executable is named differently from `google-chrome`.
+
 This first version focuses on reminders. See the [development plan](docs/operations.en.md#future-work) for commands, modules and workflows.
 
 [Distribution checks](scripts/bundle.py) assemble committed files and [pinned runtimes](scripts/runtimes.json), then compare scheduling, posting checks and an independent consumer on four routes after extraction. The tests also check detection of a modified library, opening and closing the demo from Home, and recovery. With Git and Python 3.12 or later on Windows or Linux x64, commit your changes and run `python scripts/bundle.py --installer`. Windows uses the .NET Framework C# compiler and Ubuntu uses dpkg-deb. Packages go to `target/dist/<commit>`.

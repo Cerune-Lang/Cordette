@@ -41,6 +41,9 @@ jobs:
       - run: cerune project test --manifest Cerune.toml --tests Cerune.test.toml --allow-read .
       - run: node --check public/app.js
       - run: node --test
+      - name: Cancel queued and checking bots in headless Chrome
+        if: runner.os == 'Linux'
+        run: node scripts/check-resume-ui.mjs
       - name: Verify Windows desktop settings with in-memory login entries
         if: runner.os == 'Windows'
         shell: pwsh
