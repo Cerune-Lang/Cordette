@@ -22,9 +22,15 @@ fn main() -> void {
 
 The member can post until a personal overwrite removes Send Messages. The text contains no mention. The selected ordinary role accepts notifications. The last check reserves space for one role with a 20-digit ID. The output is `true`, `false`, `false`, `true`, `true`.
 
+From a Cordette checkout, run this example at the repository root. It uses only sample data.
+
+```sh
+cerune project run sample --manifest Cerune.toml --allow-read .
+```
+
 ## Import the package
 
-1. Copy this folder into your application's `vendor/discord`. Add the following table to the application's `Cerune.toml`.
+1. Copy this folder's `Cerune.toml`, `src` and `tests` into your application's `vendor/discord`. Cerune checks that every declared entry exists, including test files. Add the following table to the application's `Cerune.toml`.
 
 ```toml
 [dependencies.discord]

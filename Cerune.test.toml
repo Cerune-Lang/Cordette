@@ -97,6 +97,13 @@ args = ["0", "9223372036854775808", "0"]
 termination = "normal"
 stdout = "-2\n"
 
+[tests.discord-sample]
+target = "sample"
+routes = ["hir", "mir", "ssa", "vm"]
+[tests.discord-sample.expect]
+termination = "normal"
+stdout = "true\nfalse\nfalse\ntrue\ntrue\n"
+
 [tests.discord-batch]
 target = "discord"
 routes = ["hir", "mir", "ssa", "vm"]
