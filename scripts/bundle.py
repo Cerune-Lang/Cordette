@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import tomllib
 import urllib.request
 import zipfile
 
@@ -181,6 +182,63 @@ def round_trip(out, folder, files, unpack):
     return app
 
 
+def check_routes(app, env):
+    """Replay public cases with the installed compiler and the actual packed library."""
+    suite = tomllib.loads((ROOT / "Cerune.test.toml").read_text("utf-8"))["tests"]
+    consumer = app.parent / "consumer"
+    package = consumer / "discord.cerupkg"
+    digest = sha((app / package.name).read_bytes())
+    manifest = f"""schema = 1
+[project]
+name = "consumer"
+[sources]
+roots = ["src"]
+[dependencies.discord]
+path = "discord.cerupkg"
+package = "discord"
+version = "0.1.0"
+sha256 = "{digest}"
+[targets.sample]
+kind = "application"
+entry = "src/main.ceru"
+"""
+    write_files(consumer, {"Cerune.toml": manifest.encode(),
+                           "src/main.ceru": (ROOT / "examples/consumer.ceru").read_bytes()})
+    shutil.copyfile(app / package.name, package)
+
+    def run(directory, target, case, route):
+        return subprocess.run(
+            [app / CERUNE, "project", "run", target, "--manifest", "Cerune.toml",
+             "--allow-read", ".", "--route", route, "--", *case.get("args", [])],
+            cwd=directory, env=env, input=case.get("stdin", "").encode(),
+            capture_output=True, timeout=30)
+
+    tested = set()
+    total = 0
+    for name, case in suite.items():
+        target = case["target"]
+        if target == "schedule-test":  # Development-only test entry.
+            continue
+        directory = consumer if target == "sample" else app
+        require(set(case["routes"]) == {"hir", "mir", "ssa", "vm"}, f"Missing route for {name}")
+        for route in case["routes"]:
+            result = run(directory, target, case, route)
+            require(case["expect"]["termination"] == "normal" and result.returncode == 0
+                    and result.stdout == case["expect"]["stdout"].encode() and not result.stderr,
+                    f"Bundled {name} failed on {route}")
+            total += 1
+        tested.add(target)
+    require(tested >= {"next", "discord", "sample"}, "Missing application test")
+    # Change only the consumer's disposable copy. A digest error must precede any output.
+    with package.open("ab") as f:
+        f.write(b"\n")
+    rejected = run(consumer, "sample", {}, "vm")
+    require(rejected.returncode == 1 and not rejected.stdout
+            and b"source package SHA-256 mismatch: discord.cerupkg" in rejected.stderr,
+            "Expected a package digest mismatch before execution")
+    print(total, "portable route checks passed and modified package rejected")
+
+
 def main():
     require(sys.platform in ("win32", "linux") and platform.machine().lower() in ("x86_64", "amd64"),
             "Build on Windows or Linux x64")
@@ -206,6 +264,7 @@ def main():
         subprocess.run([app / CERUNE, "project", "lock", "--manifest", "Cerune.toml",
                         "--allow-read", ".", "--check"], cwd=app, env=env, check=True)
         subprocess.run([app / CERUNE, "doctor"], cwd=app, check=True, env=env, stdout=subprocess.DEVNULL)
+        check_routes(app, env)
         # Exercise the user launcher with an empty environment and no possible recipient.
         # The health check must ask for setup before any Discord requests.
         check = ([str(Path(env["SystemRoot"]) / "System32/cmd.exe"), "/d", "/c", "Check.cmd"]

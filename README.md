@@ -65,4 +65,4 @@ node --test
 
 初版は定期投稿に集中しています。[次の開発計画](docs/operations.ja.md#今後の開発)に、コマンド、機能モジュール、ワークフローをまとめました。
 
-[配布試験](scripts/bundle.py)では、Git に記録したファイルと[指定した版の実行ファイル](scripts/runtimes.json)で梱包し、展開後に起動と復旧を試します。Windows・Linux の x64 環境で Git と Python 3.12 以降を用意し、変更をコミットしてから `python scripts/bundle.py` を実行します。出力先は `target/dist/<コミットID>` です。
+[配布試験](scripts/bundle.py)では、Git に記録したファイルと[指定した版の実行ファイル](scripts/runtimes.json)で梱包し、展開後に予約計算・投稿前判定・別アプリからのライブラリ利用を4経路で照合します。変更したライブラリの検出、デモの起動、予約の復元も確認します。Windows・Linux の x64 環境で Git と Python 3.12 以降を用意し、変更をコミットしてから `python scripts/bundle.py` を実行します。出力先は `target/dist/<コミットID>` です。

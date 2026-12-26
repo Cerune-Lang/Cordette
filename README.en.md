@@ -65,4 +65,4 @@ node --test
 
 This first version focuses on reminders. See the [development plan](docs/operations.en.md#future-work) for commands, modules and workflows.
 
-[Distribution checks](scripts/bundle.py) assemble committed files and [pinned runtimes](scripts/runtimes.json), then test startup and recovery after extraction. With Git and Python 3.12 or later on Windows or Linux x64, commit your changes and run `python scripts/bundle.py`. Archives go to `target/dist/<commit>`.
+[Distribution checks](scripts/bundle.py) assemble committed files and [pinned runtimes](scripts/runtimes.json), then compare scheduling, posting checks and an independent consumer on four routes after extraction. The tests also check detection of a modified library, demo startup and recovery. With Git and Python 3.12 or later on Windows or Linux x64, commit your changes and run `python scripts/bundle.py`. Archives go to `target/dist/<commit>`.
