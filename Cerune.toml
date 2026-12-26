@@ -21,6 +21,10 @@ entry = "src/main.ceru"
 kind = "application"
 entry = "src/discord.ceru"
 
+[targets.desktop]
+kind = "application"
+entry = "src/desktop.ceru"
+
 [targets.sample]
 kind = "application"
 entry = "examples/consumer.ceru"

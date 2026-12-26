@@ -40,11 +40,18 @@ cerune project run sample --manifest Cerune.toml --allow-read .
 
 | 読みたい処理 | ファイル |
 | --- | --- |
+| Windows のデモと Bot 管理を切り替える条件 | [Cerune の判定](src/desktop.ceru)・[確認画面と起動](windows/Cordette.cs) |
 | チャンネルの権限・ロールの通知可否・本文検査 | [permissions](packages/discord/src/permissions.ceru)・[messages](packages/discord/src/messages.ceru) |
 | Cordette が判定を一括で依頼する流れ | [Cerune アプリ](src/discord.ceru)・[実行処理](lib/discord.mjs) |
 | Discord REST API への接続と再試行の待ち時間 | [Node.js の接続処理](adapters/discord/client.mjs) |
 
 ## 開発と検証
+
+開発版では画面を切り替える前に [desktop](src/desktop.ceru) が現在のモード、選んだ操作、鍵の準備状況を受け取ります。たとえば次のコマンドは、デモから Bot 管理へ移る前に確認が必要という意味の `confirm-live` を返します。入力は3つの分類名だけで、実際の鍵や Bot は不要です。
+
+```sh
+cerune project run desktop --manifest Cerune.toml --allow-read . --route vm -- demo live ready
+```
 
 ソースからは架空の Bot を使ったデモを起動できます。Node.js 24 以降と [Cerune 0.12.0](https://github.com/Cerune-Lang/Cerune/releases/tag/v0.12.0) を用意し、`cerune` を PATH に追加するか、`CERUNE_BIN` に実行ファイルの絶対パスを指定してください。
 

@@ -40,11 +40,18 @@ The first two lines show `true` for a channel that allows posting and `false` af
 
 | Task | Code |
 | --- | --- |
+| Switching between the Windows demo and bot management | [Cerune decision](src/desktop.ceru) and [Windows dialog and startup](windows/Cordette.cs) |
 | Check posting permissions, roles and mentions | [permissions](packages/discord/src/permissions.ceru) and [messages](packages/discord/src/messages.ceru) |
 | Submit a batch of checks | [Cerune app](src/discord.ceru) and [caller](lib/discord.mjs) |
 | Contact Discord and enforce rate limits | [Node.js adapter](adapters/discord/client.mjs) |
 
 ## Development
+
+In the development build, [desktop](src/desktop.ceru) receives the current mode, requested action and key readiness. Try the following with three labels and no credentials. It returns `confirm-live`, asking the app to confirm the change before leaving the demo.
+
+```sh
+cerune project run desktop --manifest Cerune.toml --allow-read . --route vm -- demo live ready
+```
 
 The source checkout runs a demo with fictional bots. Install Node.js 24 or later and [Cerune 0.12.0](https://github.com/Cerune-Lang/Cerune/releases/tag/v0.12.0). Put `cerune` on PATH or set `CERUNE_BIN` to its absolute path.
 

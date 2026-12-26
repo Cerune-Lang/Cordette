@@ -1,0 +1,42 @@
+import "std:env" as env;
+
+// Public categories only. The window owns credentials and all side effects.
+fn decide(current: string, request: string, profile: string) -> string {
+    if current != "idle" && current != "demo" && current != "live" {
+        return "reject";
+    }
+    if profile != "ready" && profile != "setup" && profile != "test" {
+        return "reject";
+    }
+    if request == "demo" {
+        if current == "idle" || profile == "test" {
+            return "open-demo";
+        }
+        return "confirm-demo";
+    }
+    if request != "live" || profile == "test" {
+        return "reject";
+    }
+    if current == "live" {
+        return "keep";
+    }
+    if profile == "setup" {
+        return "setup";
+    }
+    return "confirm-live";
+}
+
+fn argument(index: i64) -> string {
+    env::Argument::Value { text: text } = env::arg(index) else {
+        return "";
+    };
+    return text;
+}
+
+fn main() -> void {
+    if env::arg_count() != 3 {
+        print("reject");
+        return;
+    }
+    print(decide(argument(0), argument(1), argument(2)));
+}
