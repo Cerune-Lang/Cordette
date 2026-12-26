@@ -152,6 +152,8 @@ The adapter checks the number and values of replies, the end marker and successf
 
 In **アプリ設定**, enable **予約と送信履歴を毎日バックアップ** and save. While your reminders are open in **Bot を管理**, Cordette checks for a backup dated today in UTC. The day changes at 00:00 UTC (09:00 in Japan). If a new day starts or the computer wakes and there is no copy for today, Cordette can copy the database while bots are running. A manual backup from the same UTC day counts.
 
+**Development build** — Cordette opens today's copies read-only, checks the database and verifies that the current storage key can read the bot registrations, reminders and delivery history. If a power loss left only an empty file, Cordette saves a new copy in a fresh folder the next time you open your reminders. It keeps the older copies.
+
 Check the folders under `.cordette-rc/backups/`. If a backup fails, check free space and write permissions. Cordette tries again after about 15 minutes while reminders are open. Earlier copies stay on disk, so check available space regularly.
 
 ### Make a copy for moving to another computer

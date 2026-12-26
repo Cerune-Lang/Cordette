@@ -4,6 +4,9 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { DatabaseSync } from 'node:sqlite';
+import { AppSettings } from '../lib/settings.mjs';
+import { createBackup, listBackups } from '../lib/recovery.mjs';
 import { Connections } from '../lib/connections.mjs';
 
 const phrase = 'sample-only-backup-phrase';
@@ -55,6 +58,7 @@ function profile(t) {
     rmSync(dir,{recursive:true,force:true,maxRetries:3});
   });
   return {dir,saved,answers,privateValues,
+    get manager() { return manager; },
     state: () => safe(manager.state()),
     restart: async () => { await stop(); start(); },
     async act(op,options={}) {
@@ -66,6 +70,69 @@ function profile(t) {
     }
   };
 }
+
+async function daily(p) {
+  const settings = new AppSettings({dir:p.dir,folder:'.cordette-rc'});
+  const {values,revision} = await settings.manage({op:'settings'},p.manager);
+  if (!values.dailyBackup) await settings.manage({
+    op:'save-settings',revision,values:{...values,dailyBackup:true}
+  },p.manager);
+  await settings.checkBackup(p.manager);
+  assert.equal(settings.appearance.settingsAlert,null);
+  return listBackups(p.dir);
+}
+
+for (const damage of ['empty file','different key','unreadable bot']) {
+  test('daily backup recovers after restart with '+damage,async t => {
+    t.mock.timers.enable({apis:['Date'],now:Date.UTC(2030,0,1,12)});
+    const p = profile(t);
+    await p.act('unlock');
+    await connect(p);
+    const previous = await createBackup(p.dir,p.saved.get('storage'));
+    const file = dbFile(folder(p.dir,previous));
+    if (damage==='empty file') writeFileSync(file,'');
+    if (damage==='different key') {
+      const other = profile(t);
+      await other.act('unlock');
+      const name = await createBackup(other.dir,other.saved.get('storage'));
+      copyFileSync(dbFile(folder(other.dir,name)),file);
+    }
+    if (damage==='unreadable bot') {
+      const db = new DatabaseSync(file);
+      try { db.exec("UPDATE bots SET details=X'01'"); }
+      finally { db.close(); }
+    }
+    const before = readFileSync(file);
+    await p.restart();
+    await p.act('unlock');
+    const names = await daily(p);
+    assert.equal(names.length,2);
+    assert.ok(names.includes(previous));
+    assert.ok(before.equals(readFileSync(file)));
+    await p.restart();
+    await p.act('unlock');
+    assert.deepEqual((await daily(p)).sort(),names.sort());
+    const restored = await p.act('restore',{name:names.find(n=>n!==previous)});
+    assert.equal(restored.bots[0].guild.id,'23');
+    assert.equal(restored.bots[0].active,false);
+  });
+}
+
+test('a manual copy still counts for the UTC day and keeps its recovery key',async t => {
+  t.mock.timers.enable({apis:['Date'],now:Date.UTC(2030,0,1,23,59)});
+  const p = profile(t);
+  await p.act('unlock');
+  const {saved:name} = await p.act('backup');
+  const keyFile = join(folder(p.dir,name),'key.bin');
+  const before = readFileSync(keyFile);
+  assert.deepEqual(await daily(p),[name]);
+  t.mock.timers.tick(60000);
+  const copies = await daily(p);
+  assert.equal(copies.length,2);
+  assert.ok(copies.includes(name));
+  assert.ok(copies.some(n=>n.startsWith('2030-01-02-')));
+  assert.ok(before.equals(readFileSync(keyFile)));
+});
 
 async function connect(p) {
   const {draft} = await p.act('connect');
