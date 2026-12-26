@@ -22,9 +22,15 @@ fn main() -> void {
 
 この例では通常のチャンネルには投稿でき、メンバー個人が投稿を禁止された場合は投稿できません。本文中にメンションはなく、選択した通常ロールは通知可能です。最後の行は20桁の ID のロールに通知する場合の長さを調べます。出力は順に `true`、`false`、`false`、`true`、`true` です。
 
+Cordette を取得済みなら、リポジトリのルートでこの例をそのまま実行できます。サンプルには架空のデータを使っています。
+
+```sh
+cerune project run sample --manifest Cerune.toml --allow-read .
+```
+
 ## 自分のアプリから呼ぶ
 
-1. このフォルダーをアプリの `vendor/discord` にコピーします。アプリ側の `Cerune.toml` に次を追加します。
+1. このフォルダーの `Cerune.toml`、`src`、`tests` をアプリの `vendor/discord` にコピーします。Cerune は読込み時にテストを含む各登録先のファイルがあることを確認します。アプリ側の `Cerune.toml` に次を追加します。
 
 ```toml
 [dependencies.discord]

@@ -6,7 +6,7 @@ default-target = "next"
 lock-dependencies = true
 
 [sources]
-roots = ["src", "tests"]
+roots = ["src", "tests", "examples"]
 
 [dependencies.discord]
 path = "packages/discord"
@@ -20,6 +20,10 @@ entry = "src/main.ceru"
 [targets.discord]
 kind = "application"
 entry = "src/discord.ceru"
+
+[targets.sample]
+kind = "application"
+entry = "examples/consumer.ceru"
 
 [targets.schedule-test]
 kind = "test"

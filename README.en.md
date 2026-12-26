@@ -33,7 +33,13 @@ Agree on channels, recipients and frequency with the server administrators. Foll
 
 ## Check Discord posting permissions in Cerune
 
-Use the [Discord package](packages/discord/README.en.md) in other Cerune projects. The [example](examples/consumer.ceru) checks channel permissions, mentions and message length without a bot account.
+Use the [Discord package](packages/discord/README.en.md) in other Cerune projects. The [example](examples/consumer.ceru) checks channel permissions, mentions and message length without a bot account. Run it from the repository root with just Cerune 0.12.0.
+
+```sh
+cerune project run sample --manifest Cerune.toml --allow-read .
+```
+
+The first two lines show `true` for a channel that allows posting and `false` after a member overwrite denies it. The last three lines check for mentions, permission to notify a role and room for the message.
 
 | Task | Code |
 | --- | --- |
