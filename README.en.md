@@ -39,6 +39,6 @@ cerune project test --manifest Cerune.toml --tests Cerune.test.toml --allow-read
 node --test
 ```
 
-[Calendar tests](Cerune.test.toml) run on HIR, MIR, SSA and the VM. [Local HTTP](test/http.test.mjs), [permissions and rate limits](test/discord.test.mjs) and [recovery](test/runtime.test.mjs) use test responses and temporary data.
+[Calendar tests](Cerune.test.toml) run on HIR, MIR, SSA and the VM. The [weekly checks](tests/schedule.ceru) cover all 128 selections including one-time reminders across leap day, New Year and the last week of 2099. [Local HTTP](test/http.test.mjs), [permissions and rate limits](test/discord.test.mjs) and [recovery](test/runtime.test.mjs) use test responses and temporary data.
 
 This first version focuses on reminders. See the [development plan](docs/operations.en.md#future-work) for commands, modules and workflows.

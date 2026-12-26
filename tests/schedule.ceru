@@ -1,6 +1,49 @@
 import "../src/schedule.ceru" as schedule;
 
+// Look up today's and tomorrow's first allowed dates in a short calendar.
+// The starting weekdays come from the dates below, independently of next().
+fn check_week(base: i64, first_weekday: i64) -> void {
+    for (mut mask: i64 = 0; mask < 128; mask = mask + 1) {
+        mut first: i64 = -1;
+        // Working backwards also covers the following week for a Sunday cutoff.
+        for (mut day: i64 = 13; day >= 0; day = day - 1) {
+            at: i64 = base + day * 1440;
+            tomorrow: i64 = first;
+            weekday: i64 = (first_weekday + day) % 7;
+            if at <= 68374079 && (mask & (1 << weekday)) != 0 {
+                first = at;
+            }
+            if day < 7 {
+                mut before: i64 = first;
+                mut future: i64 = first;
+                if mask == 0 {
+                    if day == 0 {
+                        before = base;
+                    }
+                    future = at;
+                }
+                actual: [i64; 4] = [
+                    schedule::next(at - 1, base, mask),
+                    schedule::next(at, base, mask),
+                    schedule::next(at + 1, base, mask),
+                    schedule::next(base - 1, at, mask)
+                ];
+                expected: [i64; 4] = [before, tomorrow, tomorrow, future];
+                if actual != expected {
+                    print([base, day, mask]);
+                    print(expected);
+                    print(actual);
+                }
+            }
+        }
+    }
+}
+
 fn main() -> void {
+    check_week(28482315, 0); // Monday 2024-02-26 09:15, including leap day
+    check_week(32080320, 0); // Monday 2030-12-30 00:00, crossing New Year
+    check_week(68365438, 4); // Friday 2099-12-25 23:58, last supported week
+
     // First midnight after the epoch, in Monday through Sunday bit order.
     mut midnight: [i64; 7] = [0, 0, 0, 0, 0, 0, 0];
     for (mut bit: i64 = 0; bit < 7; bit = bit + 1) {
