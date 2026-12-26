@@ -10,7 +10,7 @@
 
 ## 配布版で試す
 
-以下は次のリリース候補 v0.1.0-rc.5 の手順です。[配布ページ](https://github.com/Cerune-Lang/Cordette/releases)に公開されたら、ファイル名と SHA-256 を確認してください。Cerune と Node.js は同梱しています。
+配布ページ [v0.1.0-rc.5](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.5) でファイル名と SHA-256 を確認してください。Cerune と Node.js は同梱しています。
 
 | 環境 | ホームを開く方法 |
 | --- | --- |

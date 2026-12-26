@@ -4,7 +4,7 @@
 
 ## Choose a launcher
 
-When v0.1.0-rc.5 appears on the [releases page](https://github.com/Cerune-Lang/Cordette/releases), check the filenames and SHA-256 checksums. The packages include Cerune and Node.js. The controls are in Japanese.
+On the [v0.1.0-rc.5](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.5) release page, check the filenames and SHA-256 checksums. The packages include Cerune and Node.js. The controls are in Japanese.
 
 | Platform | Open Home | Exit |
 | --- | --- | --- |
@@ -163,5 +163,9 @@ Registrations and reminders stay until deleted. Cordette retains the latest 200 
 | Modules | Enable and stop features per server and validate settings and requested permissions. |
 | Events, conditions and actions | Replay weekday and time decisions to inspect the proposed post before delivery. |
 | Custom Cerune functions | Pass explicit inputs to a program that proposes a message. Compare outputs and stopping points in Paletta. Keep credentials and delivery in the worker. |
+
+### What to test when moving credential handling to Cerune
+
+For a future Cerune port of the [vault adapter](../lib/vault.mjs), let a program request a connection check for a bot. The host would use the authorized credential and return a result. Record the operation, source location and outcome such as success, cancellation or expired credentials. Replay synthetic responses across routes and compare the failure location and resulting vault contents with the [registration tests](../test/connections.test.mjs).
 
 The bundled [next](../src/main.ceru) app computes the first occurrence strictly after a reference time, given a start time and weekday mask. Monday uses the low bit. A zero mask means one occurrence.

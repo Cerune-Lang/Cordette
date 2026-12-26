@@ -10,7 +10,7 @@ Schedule Discord reminders for multiple bots and servers. Choose a channel, a ti
 
 ## Try the release candidate
 
-These steps cover the upcoming v0.1.0-rc.5. When it appears on the [releases page](https://github.com/Cerune-Lang/Cordette/releases), check the filename and SHA-256 checksum. Packages include Cerune and Node.js. The controls are in Japanese.
+Check the filenames and SHA-256 checksums on the [v0.1.0-rc.5](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.5) release page. Packages include Cerune and Node.js. The controls are in Japanese.
 
 | Platform | Open Home |
 | --- | --- |
