@@ -1,4 +1,10 @@
 import { mkdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { createServer as localSocket } from 'node:net';
+import { homedir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { AppSettings, preferencesOp } from './lib/settings.mjs';
+import { linuxHost, windowsHost } from './lib/settings-host.mjs';
 import { createInterface } from 'node:readline';
 import { once } from 'node:events';
 import { build, installed } from './lib/edition.mjs';
@@ -34,7 +40,8 @@ async function openRuntime(profile, storageKey) {
   }
 }
 
-async function openManager() {
+async function openManager(settings,resumeSession=false) {
+  let restoring=resumeSession;
   // Keep one listener for the database, including while the GUI restores a backup.
   if (process.env.NODE_DEBUG || process.env.NODE_DEBUG_NATIVE || process.env.NODE_OPTIONS ||
       process.execArgv.some(arg=>/^--(inspect|trace|report|diagnostic|heapsnapshot|tls-keylog)/.test(arg))) {
@@ -44,23 +51,39 @@ async function openManager() {
   const { Connections }=await import('./lib/connections.mjs');
   const { systemVault }=await import('./lib/vault.mjs');
   const { Discord }=await import('./lib/discord.mjs');
+  const { listBackups }=await import('./lib/recovery.mjs');
   const manager=new Connections({dir:profile.dir,vault:systemVault(),discord:new Discord(),
+    restoreBots:settings.restoreBots,onNotice:kind=>settings.notice(kind),
     edition:build.prefix==='CORDETTE_RC_' ? 'rc' : 'stable'});
-  const view=data=>({...data,desktop:Boolean(desktop),version:build.label,epoch:manager.generation});
+  const view=data=>({...data,...settings.appearance,resumeSession,restoring,desktop:Boolean(desktop),version:build.label,epoch:manager.generation});
+  let saving;
   const listener=await listen({port:47821,runtime:{
     get generation() { return manager.generation; },
     state:()=>view(manager.state()),
     manage:async body=>{
       if (body.epoch!==manager.generation) throw problem('stale');
+      if ((saving || (restoring && !preferencesOp(body.op))) && body.op!=='stop') throw problem('busy');
+      if (preferencesOp(body.op)) {
+        saving=settings.manage(body,manager);
+        try { return await saving; }
+        finally { saving=undefined; }
+      }
       return view(await manager.manage(body));
     }
   }});
-  const timer=setInterval(()=>manager.tick(),5000);
+  const timer=setInterval(()=>{
+    manager.tick();
+    if (!saving) void settings.checkBackup(manager,listBackups);
+  },5000);
   let stopping=false;
-  return {url:listener.url,async stop(){
+  return {url:listener.url,async resume(){
+    try { await settings.resume(manager); }
+    finally { restoring=false; }
+  },async stop(){
     if (stopping) return;
     stopping=true;
     clearInterval(timer);
+    if (saving) await Promise.allSettled([saving]);
     await manager.shutdown();
     listener.server.close(()=>manager.close());
   }};
@@ -68,13 +91,18 @@ async function openManager() {
 
 async function main() {
   let [mode = '--home',...rest] = process.argv.slice(2);
+  let initial=mode==='--home' && process.stdout.isTTY;
+  let test=false;
   // On Windows the installed window keeps this pipe open for the life
   // of the session. A disconnect ends the server even if the window crashes.
   if (mode === '--desktop' && !rest.length && build.prefix && process.platform === 'win32'
       && !process.stdin.isTTY && !process.stdout.isTTY) {
     desktop = createInterface({input:process.stdin});
     const [command] = await Promise.race([once(desktop,'line'),once(desktop,'close')]);
-    mode = command === 'HOME' ? '--home' : command === 'DEMO' ? '--demo' : command === 'LIVE' ? '--live' : command === 'MANAGE' ? '--manage' : null;
+    initial=command==='LOGIN' || command==='START';
+    test=command==='TEST';
+    mode=initial || test || command==='HOME' ? '--home' : command==='DEMO' ? '--demo'
+      : command==='LIVE' ? '--live' : command==='MANAGE' ? '--manage' : null;
     if (!mode) desktop.close();
   }
   if (rest.length || !['--home','--demo','--live','--manage'].includes(mode)) {
@@ -83,10 +111,34 @@ async function main() {
     return;
   }
   process.umask(0o077);
-  if (mode==='--manage') {
+  const managedApp=build.prefix && !test && ['--home','--manage'].includes(mode);
+  let host, profileLock;
+  if (managedApp) {
+    // Hold one edition-specific application slot across Home -> Manager.
+    // The database listener still excludes a second worker in legacy Live.
+    profileLock=localSocket(socket=>socket.destroy());
+    const slot=process.platform==='win32' ? '\\\\.\\pipe\\cordette-app-'+build.folder :
+      '\0cordette-app-'+process.getuid()+'-'+build.folder;
+    const name=process.platform==='win32' ? slot+'-'+createHash('sha256').update(homedir()).digest('hex').slice(0,24) : slot;
+    profileLock.listen(name);
+    await once(profileLock,'listening');
+    profileLock.unref();
+    if (desktop) host=windowsHost(desktop,process.stdout);
+    else if (process.platform==='linux' &&
+        fileURLToPath(import.meta.url)==='/opt/cordette-rc/server.mjs' && build.folder==='.cordette-rc') {
+      host=linuxHost(process.env.XDG_CONFIG_HOME || join(homedir(),'.config'),true);
+    }
+  }
+  // A manually launched Live window inherits the tray policy, but its
+  // settings dialog, like the demo, has no authority to change it.
+  if (mode==='--live' && desktop) host=windowsHost(desktop,process.stdout);
+  const settings=new AppSettings(managedApp || host ? {dir:installed().dir,folder:build.folder,host} : {});
+  const resume=initial && managedApp && settings.restoreBots;
+  if (mode==='--manage' || resume) {
     if (!desktop && !process.stdout.isTTY) throw problem('invalid-session');
-    const manager=await openManager();
+    const manager=await openManager(settings,resume);
     console.log(manager.url);
+    void settings.start().then(()=>{ if (resume) return manager.resume(); });
     if (desktop) {
       serving=true;
       desktop.once('close',manager.stop);
@@ -110,6 +162,7 @@ async function main() {
   const common = { desktop: Boolean(desktop), version: build.label,
     ...(build.prefix && mode==='--demo' ? {directDemo:true} : {}) };
   let runtime;
+  let preview=new AppSettings();
   let changing;
   let manager;
   let stopping = false;
@@ -117,6 +170,7 @@ async function main() {
     if (runtime) {
       const previous = runtime;
       runtime = undefined;
+      preview=new AppSettings();
       await previous.shutdown();
       previous.close();
     } else {
@@ -128,19 +182,24 @@ async function main() {
     generation: 0,
     state() {
       if (stopping || manager) throw problem('stopped');
-      if (runtime) return { ...runtime.state(), ...common, home: false };
-      return { ...common, home: true, demo: false, bots: [], reminders: [], history: [], fault: null };
+      if (runtime) return { ...runtime.state(), ...common, ...preview.appearance, home: false };
+      return { ...common, ...settings.appearance, home: true, demo: false, bots: [], reminders: [], history: [], fault: null };
     },
     async manage(body) {
       if (stopping) throw problem('stopped');
       if (changing) throw problem('busy');
       const { op } = body;
+      if (preferencesOp(op)) {
+        changing=(runtime ? preview : settings).manage(body);
+        try { return await changing; }
+        finally { changing=undefined; }
+      }
       if (op==='open-manager' && !desktop && build.prefix && mode==='--home' &&
           !runtime && !manager && Object.keys(body).length===1) {
         // The desktop window uses its own confirmed MANAGE handshake. Portable
         // launchers move to a fresh origin and session before opening the vault.
         this.generation++;
-        changing=openManager();
+        changing=openManager(settings);
         try {
           manager=await changing;
           server.close();
@@ -165,7 +224,7 @@ async function main() {
       const updated = await current.manage(body);
       if (stopping) throw problem('stopped');
       if (current !== runtime) throw problem('stale');
-      return { ...updated, ...common, home: false };
+      return { ...updated, ...common, ...preview.appearance, home: false };
     }
   };
   // Acquire the live port before opening the database and recovering pending attempts.
@@ -181,6 +240,7 @@ async function main() {
     console.log('Open this private address in your own browser. Keep the link secret.');
   }
   console.log(url);
+  void settings.start();
   const timer = setInterval(() => runtime?.tick(), 5000);
   const stop = async () => {
     if (stopping) return;

@@ -13,6 +13,12 @@ const pending = new Set();
 let generation=0, resync=false, startingBot;
 const weekdays = [...'月火水木金土日'];
 const errors = {
+  'invalid-settings':'アプリ設定の組み合わせを確認してください。トレイでの起動や常駐にはアイコンの表示が必要です。',
+  'settings-unavailable':'アプリ設定を読み書きできません。保存先のアクセス権と空き容量を確認してください。',
+  'settings-damaged':'アプリ設定を読み取れません。「アプリ設定」で「初期値に戻す」を選ぶと、予約やトークンを残して設定を作り直せます。',
+  'settings-changed':'アプリ設定が更新されました。設定画面を開き直してください。同じ案内が続く場合は Cordette を再起動してください。',
+  'startup-unavailable':'ログイン時の起動設定を確認できません。インストール先と OS の自動起動設定を確認してください。',
+  'resume-failed':'再開時に確認が必要な Bot または投稿があります。「送信履歴」と Discord の投稿を照らし合わせ、停止中の Bot は「接続設定」で投稿権限を確認してください。',
   'manager-unavailable':'管理画面を開けません。ほかの Cordette が開いていれば終了してください。',
   'invalid-storage-key':'元の鍵が必要です。以前の保存用鍵を入力するか、バックアップから鍵を復元してください。',
   'damaged-storage':'予約データを読み取れません。アプリを終了してデータを退避し、バックアップから復旧してください。',
@@ -157,14 +163,18 @@ function showStart(busy) {
   $('firstBot').hidden=!!state.locked;
   $('firstBot').setAttribute('aria-controls',home ? 'setup' : state.managed ? 'connect' : 'add');
   $('tryDemo').hidden=$('demoHelp').hidden=!home;
-  $('tryDemo').disabled=$('firstBot').disabled=$('unlock').disabled=busy;
+  const restoring=state.locked && state.restoring;
+  $('tryDemo').disabled=$('firstBot').disabled=busy;
+  $('unlock').disabled=busy || restoring;
+  $('unlock').textContent=restoring ? '確認中…' : '予約を開く';
   $('liveIntro').hidden=home;
-  $('liveIntro').textContent=state.locked ? 'この端末に保管した鍵で予約を開きます。' :
+  $('liveIntro').textContent=restoring ? '保存用の鍵と前回稼働していた Bot を確認しています…' :
+    state.locked ? 'この端末に保管した鍵で予約を開きます。' :
     state.managed ? 'Discord の Bot トークンを用意してください。' : '接続名とサーバー ID を用意してください。';
   if (state.locked) $('greeting').textContent='保存した予約を開く';
   $('unlock').hidden=!state.locked;
   $('emptyBackup').hidden=!state.managed || !!state.locked;
-  $('recovery').hidden=!state.locked || !state.reason;
+  $('recovery').hidden=restoring || !state.locked || !state.reason;
   $('keyWarning').textContent=state.reason ? errorText(state.reason) : '';
   $('returning').hidden=!home;
   $('returning').textContent=state.version==='dev' ? '実際の登録には配布版をご利用ください。' :
@@ -196,6 +206,11 @@ function render() {
   $('loading').hidden=true;
   $('start').hidden=!empty;
   $('dashboard').hidden=empty;
+  document.documentElement.dataset.theme=state.theme || 'lilac';
+  const alert=state.settingsAlert ? errorText(state.settingsAlert) : '';
+  if ($('settingsAlert').textContent!==alert) $('settingsAlert').textContent=alert;
+  $('homeSettings').disabled=$('appSettings').disabled=busy && !settings.open;
+  $('settingsFields').disabled=busy;
   $('connection').hidden=$('backup').hidden=!state.managed;
   $('connection').disabled=$('backup').disabled=busy;
   $('exitDemo').hidden=!state.demo;
@@ -427,7 +442,7 @@ async function refresh() {
       || (!state.home && !updated.home && date(state.now)!==date(updated.now));
     applyState(updated);
     if (changed || $('fault').textContent) render();
-    if (!previous && state.locked && !state.reason) unlock();
+    if (!previous && state.locked && !state.reason && !state.resumeSession) unlock();
   } catch (e) {
     if (ticket===generation && state===previous) {
       $('loading').hidden=true;
@@ -466,7 +481,7 @@ async function task(dialog, description, run) {
     if (!pending.size && resync) { resync=false; refresh(); }
   }
 }
-for (const id of ['connect','archive','setup']) {
+for (const id of ['connect','archive','setup','settings']) {
   $(id).oncancel=e=>{ if (pending.size) e.preventDefault(); };
 }
 $('openManager').onclick=()=>task($('setup'),'',async()=>{
@@ -479,6 +494,106 @@ function unlock(op='unlock') {
 }
 $('unlock').onclick=()=>unlock();
 $('importKey').onclick=()=>unlock('import-key');
+
+const settings = $('settings');
+const switches = ['autoStart','tray','hidden','closeToTray','notifications','restoreBots','dailyBackup'];
+const themes = [...settings.querySelectorAll('input[name=theme]')];
+let preferences;
+
+function settingsValues() {
+  const values={theme:themes.find(input=>input.checked).value};
+  for (const key of switches) values[key]=$(key).checked;
+  return values;
+}
+
+function editSettings() {
+  const {values,capabilities}=preferences;
+  const trayEnabled=capabilities.tray && $('tray').checked;
+  $('hidden').disabled=$('closeToTray').disabled=!trayEnabled;
+  if (!$('tray').checked) $('hidden').checked=$('closeToTray').checked=false;
+  const edited=settingsValues();
+  // The dialog previews the palette. The rest of the app keeps the saved colors.
+  settings.dataset.theme=edited.theme;
+  $('settingsSave').disabled=!Object.keys(edited).some(k=>edited[k]!==values[k]);
+}
+
+function showSettings(data) {
+  preferences=data;
+  const {values,capabilities,folder,warning}=data;
+  $('settingsWarning').textContent=warning ? errorText(warning) : '';
+  if (warning==='settings-unavailable') return;
+  $('settingsReset').hidden=false;
+  if (warning==='settings-damaged') return;
+  for (const theme of themes) theme.checked=theme.value===values.theme;
+  for (const key of switches) $(key).checked=values[key];
+  $('settingsJump').hidden=$('deviceSettings').hidden=!capabilities.persistent;
+  $('settingsSave').textContent=capabilities.persistent ? '保存' : '適用';
+  $('themeHelp').textContent=capabilities.persistent ? '「保存」でアプリ全体にこの配色を使います。' :
+    state.demo ? '選んだテーマは、このデモを終了するまで使えます。' :
+    'ここではテーマを一時的に試せます。アプリを終了すると元の色に戻ります。';
+  $('autoStart').disabled=!capabilities.login;
+  $('loginHelp').textContent=capabilities.login
+    ? '次にこの端末にログインすると、自動でアプリを開きます。'
+    : 'Windows 版または Ubuntu 版をインストールして利用できます。';
+  $('tray').disabled=$('traySettings').hidden=!capabilities.tray;
+  $('notifications').disabled=$('notificationSettings').hidden=!capabilities.notifications;
+  $('windowsHelp').hidden=capabilities.tray && capabilities.notifications;
+  $('restoreBots').disabled=!capabilities.restore && !values.restoreBots;
+  $('resumeHelp').hidden=capabilities.restore;
+  $('dailyBackup').disabled=!capabilities.backup;
+  $('dailyHelp').hidden=capabilities.backup;
+  $('settingsFolder').textContent=folder;
+  $('settingsBackup').hidden=!state.managed || state.locked;
+  $('settingsFields').hidden=$('settingsSave').hidden=false;
+}
+
+async function openSettings() {
+  if (pending.size) return;
+  preferences=undefined;
+  settings.dataset.theme=document.documentElement.dataset.theme;
+  $('settingsJump').hidden=$('settingsFields').hidden=$('settingsReset').hidden=$('settingsSave').hidden=true;
+  settings.showModal();
+  settings.querySelector('.settingsPane').scrollTop=0;
+  await task(settings,'アプリ設定を読み込んでいます…',async()=>{
+    showSettings(await api({op:'settings'}));
+  });
+  if (settings.open && !$('settingsFields').hidden) editSettings();
+}
+
+async function saveSettings(reset) {
+  if (!preferences || pending.size) return;
+  const {revision,capabilities}=preferences;
+  if (reset && !confirm(capabilities.persistent ?
+    'アプリ設定を初期値に戻しますか？\n予約、送信履歴、Bot の登録、トークン、保存用の鍵は残ります。稼働中の Bot は予約の処理を続けます。'
+    : 'テーマを初期値のライラックに戻しますか？')) return;
+  const body=reset ? {op:'reset-settings',revision} : {op:'save-settings',revision,values:settingsValues()};
+  await task(settings,'アプリ設定を更新しています…',async()=>{
+    let result;
+    try { result=await api(body); }
+    catch (e) {
+      if (['settings-changed','settings-damaged'].includes(e.message)) {
+        $('settingsJump').hidden=$('settingsFields').hidden=$('settingsSave').hidden=true;
+        $('settingsReset').hidden=e.message!=='settings-damaged';
+      }
+      throw e;
+    }
+    state.theme=result.values.theme;
+    state.settingsAlert=result.warning;
+    settings.close();
+    note(reset ? '初期値に戻しました' : capabilities.persistent ? 'アプリ設定を保存しました' : 'テーマを一時的に変更しました');
+  });
+  if (settings.open) $('settingsWarning').focus();
+}
+
+$('homeSettings').onclick=$('appSettings').onclick=openSettings;
+$('settingsFields').onchange=editSettings;
+$('settingsSave').onclick=()=>saveSettings(false);
+$('settingsReset').onclick=()=>saveSettings(true);
+$('settingsBackup').onclick=openArchive;
+$('settingsJump').onclick=()=>{
+  $('botSettingsTitle').focus({preventScroll:true});
+  $('botSettingsTitle').scrollIntoView({block:'start'});
+};
 
 function openConnection(b) {
   connectionBot=b;
@@ -572,7 +687,7 @@ function openArchive() {
   const locked=state.locked;
   $('archiveTitle').textContent=locked ? 'バックアップの鍵を復元' : 'バックアップと復元';
   $('archiveHelp').textContent=locked ?
-    'バックアップを選び、作成時のパスワードを入力します。鍵の復元後に「バックアップと復元」から予約を復元できます。' :
+    '手動で作成したバックアップを選び、作成時のパスワードを入力します。鍵の復元後に「バックアップと復元」から予約を復元できます。' :
     'Bot を停止してから操作してください。予約と履歴の複製に、パスワードで保護した保存用鍵を添えます。トークンはこの端末のみに残ります。';
   $('createBackup').hidden=!!locked;
   $('restore').textContent=locked ? '鍵を復元' : '復元する';

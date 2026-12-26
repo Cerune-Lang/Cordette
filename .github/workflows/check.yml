@@ -41,6 +41,10 @@ jobs:
       - run: cerune project test --manifest Cerune.toml --tests Cerune.test.toml --allow-read .
       - run: node --check public/app.js
       - run: node --test
+      - name: Verify Windows desktop settings with in-memory login entries
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/test-desktop-settings.ps1
       - name: Test portable distribution and recovery with no development tools on PATH
         run: python -B scripts/bundle.py --installer
       - name: Install and operate the Windows app, exercise upgrades and uninstall

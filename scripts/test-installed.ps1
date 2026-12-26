@@ -129,16 +129,16 @@ try {
     Write-Host 'Install the previous release and seed fictional reminders'
     Invoke-CordetteCheck $msi ('/i "{0}" /qn /norestart' -f $old.FullName)
     $remove = $old
-    Assert-CordetteInstall '0.1.4' '0.1.0-rc.4'
+    Assert-CordetteInstall '0.1.5' '0.1.0-rc.5'
     Invoke-CordetteCheck $node ('"{0}" "{1}" seed' -f $probe, $app)
     Write-Host 'Upgrade and verify the reminders'
     Invoke-CordetteCheck $msi ('/i "{0}" /qn /norestart' -f $new.FullName)
     $remove = $new
-    Assert-CordetteInstall '0.1.5' '0.1.0-rc.5'
+    Assert-CordetteInstall '0.1.6' '0.1.0-rc.6'
     Invoke-CordetteCheck $node ('"{0}" "{1}" verify' -f $probe, $app)
     Write-Host 'Reject a downgrade and verify the reminders again'
     Invoke-CordetteCheck $msi ('/i "{0}" /qn /norestart' -f $old.FullName) @(1603, 1638)
-    Assert-CordetteInstall '0.1.5' '0.1.0-rc.5'
+    Assert-CordetteInstall '0.1.6' '0.1.0-rc.6'
     Invoke-CordetteCheck $node ('"{0}" "{1}" verify' -f $probe, $app)
     $beforeRemoval = (Get-FileHash -LiteralPath $database).Hash
 
@@ -225,7 +225,7 @@ check(send('delete').ok === true);
     try {
         if ($remove) {
             Write-Host 'Uninstall and check the saved data'
-            if ((Get-CordetteVersion) -eq '0.1.4') { $remove = $old }
+            if ((Get-CordetteVersion) -eq '0.1.5') { $remove = $old }
             Invoke-CordetteCheck $msi ('/x "{0}" /qn /norestart' -f $remove.FullName)
             if ((Get-CordetteVersion) -or (Test-Path -LiteralPath $shortcut)) {
                 throw 'Uninstall left an application registration or shortcut.'

@@ -1,11 +1,11 @@
-Cordette  •  v0.1.0-rc.5
+Cordette  •  v0.1.0-rc.6
 Discord リマインダー / Discord reminders
 
 1  ホームを開く
    Windows 11 x64  MSI を実行し、スタートメニューの Cordette RC を開きます。
-   WebView2 ランタイムが必要です。ウィンドウを閉じると予約処理も終了します。
+   WebView2 ランタイムが必要です。初期設定ではウィンドウを閉じると予約処理も終了します。
    Ubuntu 24.04 x64  ダウンロード先で次のコマンドを実行します。
-   sudo apt install ./Cordette-v0.1.0-rc.5-linux-x64.deb
+   sudo apt install ./Cordette-v0.1.0-rc.6-linux-x64.deb
    アプリ一覧の Cordette RC を選ぶか、一般ユーザーの端末で cordette-rc を実行します。
    展開版  ZIP または tar.gz をすべて展開し、Windows は Cordette.cmd、
    Linux は展開先で ./Cordette.sh を実行します。
@@ -29,7 +29,24 @@ Discord リマインダー / Discord reminders
    削除の対象は端末の保存分です。流出時は Discord Developer Portal の「Bot」で Reset Token を使います。
    Windows アプリに CORDETTE_RC_STORAGE_KEY を渡すと「Live（環境変数）」も選べます。
 
-3  予約を保管する・移す
+3  アプリの起動と予約の処理を設定する
+   ホームまたは管理画面で「アプリ設定」を開き、テーマや必要な項目を選んで「保存」を押します。
+   Windows の MSI 版と Ubuntu の deb 版では、「ログイン時に Cordette を起動」を選ぶと
+   ログイン後にアプリが開きます。展開版は自分で起動します。
+
+   予約の処理も自動で始めるには、「Bot を管理」で予約を開き、投稿先と日時を確認してから
+   「前回稼働していた Bot を次回の起動時に再開」をオンにして保存します。
+   次回の通常起動時に、稼働していた登録の投稿権限を確認します。予定から5分未満の未送信分も対象です。
+   再開する登録から外すには、終了前に「停止する」を押します。「結果不明」の回は Discord で確認します。
+
+   Windows の MSI 版ではトレイのアイコン、起動時にウィンドウを隠す設定、デスクトップ通知も選べます。
+   トレイで予約処理を続けている場合は、アイコンを右クリックして「終了」を選びます。
+   「初期値に戻す」を選んでも、Bot の登録、予約、履歴、トークン、保存用鍵は残ります。
+
+4  予約を保管する・移す
+   「予約と送信履歴を毎日バックアップ」をオンにすると、管理画面で予約を開いている間に
+   UTC の日付ごとに reminders.sqlite を複製します。日付は日本時間の午前9時に変わります。
+   復元には元の保存用鍵が必要です。新しい端末に移すときは、次の手順で鍵も保管します。
    すべての Bot を停止して送信完了を待ち、「バックアップと復元」→「バックアップを作成」を選びます。
    復旧用のパスワードを12文字以上で決め、2回入力します。表示されたフォルダーを元の名前で丸ごと保管し、
    パスワードは別の安全な場所に保存します。reminders.sqlite と key.bin が入り、トークンは端末に残ります。
@@ -39,12 +56,12 @@ Discord リマインダー / Discord reminders
    「バックアップと復元」で対象を選び、「復元する」を押します。現在のデータは復元前に退避されます。
    過去分と再試行待ちは保留になります。Discord の投稿と照合し、トークンと次回日時を確認してください。
 
-   環境変数での起動、rc.4 展開版への戻し方、データの削除については運用手順をご覧ください。
-   https://github.com/Cerune-Lang/Cordette/blob/v0.1.0-rc.5/docs/operations.ja.md
+   環境変数での起動、rc.5 展開版への戻し方、データの削除については運用手順をご覧ください。
+   https://github.com/Cerune-Lang/Cordette/blob/v0.1.0-rc.6/docs/operations.ja.md
 
 1  Open Home
    Windows 11 x64  Run the MSI and choose Cordette RC in Start. WebView2 is required.
-   Close the window to stop the scheduler. For portable Windows, extract the ZIP and run Cordette.cmd.
+   Closing the window stops scheduling by default. For portable Windows, extract the ZIP and run Cordette.cmd.
    Ubuntu 24.04 x64  Install the deb using the command above. Choose Cordette RC from Applications
    or run cordette-rc as your regular user. For portable Linux, extract the tar.gz and run ./Cordette.sh.
    On Ubuntu and in portable editions, open the private URL from the terminal in your browser.
@@ -66,7 +83,23 @@ Discord リマインダー / Discord reminders
    use Reset Token on the Bot page of the Discord Developer Portal to invalidate it.
    With CORDETTE_RC_STORAGE_KEY set, the Windows app also offers Live（環境変数）.
 
-3  Back up and transfer reminders
+3  Choose how to start the app and resume reminders
+   The controls are in Japanese. Open アプリ設定 (app settings) on Home or the dashboard.
+   Choose a theme and options, then press 保存 (save). On Windows MSI and Ubuntu deb installations,
+   ログイン時に Cordette を起動 launches the app at sign-in. Launch portable editions yourself.
+
+   To resume posting, open reminders in Bot を管理, check channels and dates, then enable
+   前回稼働していた Bot を次回の起動時に再開 and save. The next normal launch checks permissions for
+   previously running registrations. Unsent posts less than five minutes late are eligible.
+   Choose 停止する before exiting to leave a bot stopped. For 結果不明, check Discord before rescheduling.
+
+   With the Windows MSI, you can show a tray icon, hide the window at startup and enable notifications.
+   If you enable closing to the tray, right-click the icon and choose 終了 to exit.
+   初期値に戻す resets preferences and keeps registrations, reminders, history, tokens and the storage key.
+
+4  Back up and transfer reminders
+   予約と送信履歴を毎日バックアップ keeps a daily copy of reminders.sqlite by UTC date while reminders
+   are open in Bot を管理. These copies require the original key. Use the steps below to include the key for a move.
    Stop all bots and wait for pending posts. Choose バックアップと復元 → バックアップを作成.
    Enter a recovery password of at least 12 characters twice. Copy the whole folder with its
    original name. Keep the password separately. The folder contains reminders.sqlite and key.bin.
@@ -77,7 +110,7 @@ Discord リマインダー / Discord reminders
    Open バックアップと復元, select the folder and choose 復元する. Cordette copies the current database
    first. Overdue reminders and pending retries are paused. Review Discord posts, tokens and next dates.
 
-   For environment settings, rollback to portable rc.4 and data removal see
-   https://github.com/Cerune-Lang/Cordette/blob/v0.1.0-rc.5/docs/operations.en.md
+   For environment settings, rollback to portable rc.5 and data removal see
+   https://github.com/Cerune-Lang/Cordette/blob/v0.1.0-rc.6/docs/operations.en.md
 
 The runtime folder includes Cerune, Node.js and their license notices.

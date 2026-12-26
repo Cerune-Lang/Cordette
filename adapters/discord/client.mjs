@@ -293,7 +293,7 @@ export class DiscordClient {
     };
   }
 
-  async send(token, { botId, guildId, channelId, content, roleId, nonce } = {}, signal) {
+  async send(token, { botId, guildId, channelId, content, roleId, nonce } = {}, signal, isExpired) {
     requireValue(snowflake(guildId), 'invalid-guild');
     if (botId !== undefined) requireValue(snowflake(botId), 'identity-changed');
     requireValue(snowflake(channelId), 'invalid-channel');
@@ -307,13 +307,15 @@ export class DiscordClient {
 
     requireValue(await permitsContent(this.#evaluate, content, notify ? roleId.length : 0), 'invalid-content');
     if (signal?.aborted) throw failure('stopped');
+    if (isExpired?.()) throw failure('expired');
     this.#limits.check(MESSAGES, channelId);
     const { bot, channels, roles } = await this.discover(token, guildId);
     if (botId !== undefined) requireValue(bot.id === botId, 'identity-changed');
     requireValue(channels.some(channel => channel.id === channelId), 'channel-unavailable');
     if (notify) requireValue(roles.some(role => role.id === roleId && role.mentionable), 'role-unavailable');
-    // Once the POST starts, keep waiting for the receipt even if the user stops.
+    // Use the scheduler's clock up to this point. Once POST starts, wait for its receipt.
     if (signal?.aborted) throw failure('stopped');
+    if (isExpired?.()) throw failure('expired');
     const message = await this.#request(token, MESSAGES, channelId, '/channels/' + channelId + '/messages', {
       content: text,
       allowed_mentions: notify ? { parse: [], roles: [roleId] } : { parse: [] },

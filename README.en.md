@@ -8,14 +8,16 @@ Schedule Discord reminders for multiple bots and servers. Choose a channel, a ti
 | --- | --- |
 | ![Home with registration help and a demo button](docs/images/home.png) | ![Demo reminders and calendar with fictional servers](docs/images/reminders.png) |
 
+[App settings](docs/operations.en.md#configure-cordette) let you pick a theme and schedule daily backups. Launch at login and resuming previously active bots are opt-in. The Windows app can stay in the tray. [View the settings screen](docs/images/settings.png)
+
 ## Try the release candidate
 
-Check the filenames and SHA-256 checksums on the [v0.1.0-rc.5](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.5) release page. Packages include Cerune and Node.js. The controls are in Japanese.
+Check the filenames and SHA-256 checksums on the [v0.1.0-rc.6](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.6) release page. Packages include Cerune and Node.js. The controls are in Japanese.
 
 | Platform | Open Home |
 | --- | --- |
-| Windows 11 x64 | Run `Cordette-v0.1.0-rc.5-windows-x64.msi`, then choose **Cordette RC** in Start. |
-| Ubuntu 24.04 x64 | Run `sudo apt install ./Cordette-v0.1.0-rc.5-linux-x64.deb` from the download folder. Launch `cordette-rc` as your regular user. |
+| Windows 11 x64 | Run `Cordette-v0.1.0-rc.6-windows-x64.msi`, then choose **Cordette RC** in Start. |
+| Ubuntu 24.04 x64 | Run `sudo apt install ./Cordette-v0.1.0-rc.6-linux-x64.deb` from the download folder. Launch `cordette-rc` as your regular user. |
 | Portable | Extract the entire ZIP or tar.gz, then run `.\Cordette.cmd` on Windows or `./Cordette.sh` on Linux. |
 
 The Windows app uses the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). The MSI and Cordette.exe are unsigned. On Ubuntu and in portable editions, open the URL from the terminal in a browser. It includes the management key. Keep your terminal and address bar private.

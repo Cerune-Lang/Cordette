@@ -8,14 +8,16 @@
 | --- | --- |
 | ![Bot の登録手順とデモを選べるホーム](docs/images/home.png) | ![架空のサーバーに登録した予約とカレンダー](docs/images/reminders.png) |
 
+[アプリ設定](docs/operations.ja.md#アプリ設定を使う)でテーマや毎日のバックアップを選べます。ログイン時の起動と前回動いていた Bot の再開は、使いたい項目をオンにします。Windows 版はタスクトレイでの常駐にも対応しています。[設定画面を見る](docs/images/settings.png)
+
 ## 配布版で試す
 
-配布ページ [v0.1.0-rc.5](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.5) でファイル名と SHA-256 を確認してください。Cerune と Node.js は同梱しています。
+配布ページ [v0.1.0-rc.6](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.6) でファイル名と SHA-256 を確認してください。Cerune と Node.js は同梱しています。
 
 | 環境 | ホームを開く方法 |
 | --- | --- |
-| Windows 11 x64 | `Cordette-v0.1.0-rc.5-windows-x64.msi` を実行し、スタートメニューで「Cordette RC」を選ぶ |
-| Ubuntu 24.04 x64 | 保存先で `sudo apt install ./Cordette-v0.1.0-rc.5-linux-x64.deb` を実行し、一般ユーザーで `cordette-rc` を起動する |
+| Windows 11 x64 | `Cordette-v0.1.0-rc.6-windows-x64.msi` を実行し、スタートメニューで「Cordette RC」を選ぶ |
+| Ubuntu 24.04 x64 | 保存先で `sudo apt install ./Cordette-v0.1.0-rc.6-linux-x64.deb` を実行し、一般ユーザーで `cordette-rc` を起動する |
 | 展開版 | ZIP または tar.gz 全体を展開し、Windows は `.\Cordette.cmd`、Linux は `./Cordette.sh` を実行する |
 
 Windows アプリは [WebView2 ランタイム](https://developer.microsoft.com/microsoft-edge/webview2/)を使います。MSI と Cordette.exe は未署名です。Ubuntu と展開版では、端末に表示された URL をブラウザで開きます。URL には管理用キーが含まれるため、端末とアドレスバーは手元だけで確認してください。

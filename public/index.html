@@ -9,6 +9,12 @@
 </head>
 <body>
 <svg width="0" height="0" class="symbols" aria-hidden="true">
+  <symbol id="sliders" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8">
+      <path d="M3 7h3m5 0h10M3 17h10m5 0h3"/>
+      <circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/>
+    </g>
+  </symbol>
   <symbol id="icon" viewBox="0 0 54 54">
         <rect x="1" y="1" width="52" height="52" rx="18" fill="#7269d6"/>
         <path d="M17 24Q8 4 20 10Q25 12 26 21L29 21Q31 6 38 10Q44 13 36 24Q50 43 27 44Q4 43 17 24" fill="#fff"/>
@@ -40,6 +46,7 @@
       </symbol>
 </svg>
 <div id="fault" role="alert"></div>
+<div id="settingsAlert" role="alert"></div>
 <p id="loading" role="status">Cordette を開いています…</p>
 <div id="start" hidden>
   <header>
@@ -48,6 +55,7 @@
       Cordette
     </div>
     <small id="edition"></small>
+    <button id="homeSettings" class="preferences" aria-haspopup="dialog" aria-controls="settings"><svg width="19" height="19" aria-hidden="true"><use href="#sliders"/></svg>アプリ設定</button>
   </header>
   <main>
     <svg class="letter" viewBox="0 0 360 206" aria-hidden="true">
@@ -69,7 +77,7 @@
     </svg>
     <h1 id="greeting">Cordette へようこそ</h1>
     <p id="intro">Discord に届けるリマインダーを、<wbr>ここから作りましょう。</p>
-    <p id="liveIntro" hidden>接続名とサーバー ID を用意してください。<wbr>登録後に投稿先を選べます。</p>
+    <p id="liveIntro" role="status" hidden>接続名とサーバー ID を用意してください。<wbr>登録後に投稿先を選べます。</p>
     <div class="choices">
       <button class="primary" hidden id="unlock">予約を開く</button>
       <button class="primary" id="firstBot" aria-haspopup="dialog"><span aria-hidden="true">＋</span> 最初の Bot を登録</button>
@@ -95,6 +103,7 @@
       Cordette
     </div>
     <p id="mode"></p>
+    <button id="appSettings" class="preferences" aria-haspopup="dialog" aria-controls="settings"><svg width="19" height="19" aria-hidden="true"><use href="#sliders"/></svg>アプリ設定</button>
     <button hidden id="exitDemo">デモを終了</button>
     <div class="subhead">サーバーと Bot</div>
     <div id="accounts"></div>
@@ -129,6 +138,81 @@
     </div>
   </main>
 </div>
+<dialog id="settings" aria-labelledby="settingsTitle">
+  <header>
+    <h2 id="settingsTitle" tabindex="-1" autofocus><svg width="19" height="19" aria-hidden="true"><use href="#sliders"/></svg>アプリ設定</h2>
+    <button id="settingsJump" aria-controls="botSettingsTitle" hidden>Bot と予約 <span aria-hidden="true">↓</span></button>
+    <button class="cancel" aria-label="閉じる">×</button>
+  </header>
+  <div class="settingsPane">
+    <fieldset id="settingsFields" hidden>
+      <fieldset class="themes">
+        <legend>テーマ</legend>
+        <div class="swatches">
+          <label><span data-theme="lilac" aria-hidden="true"></span><input type="radio" name="theme" value="lilac">ライラック</label>
+          <label><span data-theme="sky" aria-hidden="true"></span><input type="radio" name="theme" value="sky">空色</label>
+          <label><span data-theme="rose" aria-hidden="true"></span><input type="radio" name="theme" value="rose">ローズ</label>
+          <label><span data-theme="dark" aria-hidden="true"></span><input type="radio" name="theme" value="dark">ダーク</label>
+        </div>
+        <small id="themeHelp"></small>
+      </fieldset>
+      <div id="deviceSettings">
+        <section>
+          <h3>起動と通知</h3>
+          <label class="option">
+            <span>ログイン時に Cordette を起動<small id="loginHelp">Windows または Ubuntu にログインすると、自動でアプリを開きます。</small></span>
+            <input type="checkbox" id="autoStart">
+          </label>
+          <div id="traySettings">
+            <label class="option">
+              <span>タスクトレイにアイコンを表示<small>最小化するとトレイに格納します。アイコンを右クリックすると「開く」「終了」を選べます。</small></span>
+              <input type="checkbox" id="tray">
+            </label>
+            <div class="trayOptions">
+              <label class="option"><span>起動時にウィンドウを隠す</span><input type="checkbox" id="hidden"></label>
+              <label class="option"><span>ウィンドウを閉じてもトレイで予約の処理を続ける</span><input type="checkbox" id="closeToTray"></label>
+            </div>
+          </div>
+          <label class="option" id="notificationSettings">
+            <span>デスクトップに通知を表示<small>投稿の完了や、投稿・Bot の再開に問題があったときにお知らせします。</small></span>
+            <input type="checkbox" id="notifications">
+          </label>
+          <small id="windowsHelp" hidden>タスクトレイと通知は Windows 版アプリで利用できます。</small>
+        </section>
+        <section>
+          <h3 id="botSettingsTitle" tabindex="-1">Bot と予約</h3>
+          <label class="option">
+            <span>前回稼働していた Bot を次回の起動時に再開
+              <small>投稿権限を確認してから、直近5分以内の未送信分も含めて予約を処理します。現在の稼働状況はそのままです。</small>
+              <small id="resumeHelp" hidden>有効にするには「Bot を管理」で予約を開いてください。</small>
+            </span>
+            <input type="checkbox" id="restoreBots">
+          </label>
+          <label class="option">
+            <span>予約と送信履歴を毎日バックアップ
+              <small>その日（UTC）に初めて予約を開いたときに複製します。保存用の鍵は「バックアップと復元」で手動で作成した分にだけ付きます。</small>
+              <small id="dailyHelp" hidden>設定するには「Bot を管理」で予約を開いてください。</small>
+            </span>
+            <input type="checkbox" id="dailyBackup">
+          </label>
+          <div class="storage">
+            <span>データの保存先 <code id="settingsFolder"></code></span>
+            <button id="settingsBackup" aria-haspopup="dialog" aria-controls="archive">バックアップと復元</button>
+          </div>
+        </section>
+      </div>
+    </fieldset>
+  </div>
+  <div class="settingsActions">
+    <p class="feedback" role="status"></p>
+    <p id="settingsWarning" class="warning" role="alert" tabindex="-1"></p>
+    <footer>
+      <button id="settingsReset">初期値に戻す</button>
+      <button id="settingsCancel" class="cancel">キャンセル</button>
+      <button id="settingsSave" class="primary">保存</button>
+    </footer>
+  </div>
+</dialog>
 <dialog id="setup" aria-labelledby="setupTitle">
   <header><h2 id="setupTitle">最初の Bot を登録するには</h2>
     <button type="button" class="cancel" aria-label="閉じる">×</button>

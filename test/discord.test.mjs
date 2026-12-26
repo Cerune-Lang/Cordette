@@ -71,6 +71,28 @@ test('stop during permission checks blocks the POST, but keeps a receipt already
   assert.equal(calls.filter(c => c.method === 'POST').length,1);
 });
 
+test('expiration during channel lookup prevents posting, expiration after POST keeps the receipt', async () => {
+  const { client, calls, data } = fixture();
+  let now = 0;
+  const send = () => client.send(token, payload, undefined, () => now >= 300000);
+  const channels = data['/guilds/1/channels'];
+  data['/guilds/1/channels'] = () => {
+    now = 300000;
+    return json(channels);
+  };
+  await assert.rejects(send(), checkError('expired'));
+  assert.ok(calls.every(c => c.method === 'GET'));
+  data['/guilds/1/channels'] = channels;
+  now = 299999;
+  const receipt = data[endpoint];
+  data[endpoint] = () => {
+    now = 300000;
+    return json(receipt);
+  };
+  assert.deepEqual(await send(), { id: '6' });
+  assert.equal(calls.filter(c => c.method === 'POST').length, 1);
+});
+
 test('the local check uses GET only and reports a fixed result without names or IDs', async () => {
   const { client, calls, data } = fixture();
   assert.equal(await client.probe(token, '1', ''), 'setup');
