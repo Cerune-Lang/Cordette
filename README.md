@@ -2,20 +2,20 @@
 
 [English](README.en.md) · [Cerune 用 Discord ライブラリ](packages/discord/README.md) · [運用と復旧](docs/operations.ja.md) · [時刻の計算](src/schedule.ceru)
 
-Discord のリマインダーを手元のブラウザで管理できます。複数の Bot とサーバーを登録し、投稿先・日時・曜日を選んで予約します。次回の日時を Cerune が計算し、画面を閉じた後も起動中の実行プロセスが予約を処理します。
+複数の Discord Bot の投稿先・日時・曜日を選び、リマインダーを予約できます。次回の日時を Cerune が計算し、Cordette の起動中に予約を処理します。
 
 ![架空のサーバーに登録した予約と、次の投稿日を示すカレンダー](docs/images/reminders.png)
 
 ## 配布版で試す
 
-[リリース候補 v0.1.0-rc.1](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.1) には Cerune と Node.js が入っています。下のファイルをダウンロードし、新しいフォルダーにすべて展開します。
-
-| 環境 | ファイル | デモの起動 |
+| 環境 | ダウンロード | 使い方 |
 | --- | --- | --- |
-| Windows x64 | `Cordette-v0.1.0-rc.1-windows-x64.zip` | `Cordette.cmd` をダブルクリック |
-| Linux x64（Ubuntu 24.04 で検証） | `Cordette-v0.1.0-rc.1-linux-x64.tar.gz` | 展開先の端末で `./Cordette.sh` |
+| Windows 11 x64 | [インストーラー（MSI）](https://github.com/Cerune-Lang/Cordette/releases/download/v0.1.0-rc.2/Cordette-v0.1.0-rc.2-windows-x64.msi) | ダブルクリックでインストールし、スタートメニューの「Cordette RC」を開く |
+| Ubuntu 24.04 x64 | [インストーラー（deb）](https://github.com/Cerune-Lang/Cordette/releases/download/v0.1.0-rc.2/Cordette-v0.1.0-rc.2-linux-x64.deb) | 保存先で `sudo apt install ./Cordette-v0.1.0-rc.2-linux-x64.deb` を実行し、`cordette-rc` に表示された URL を開く |
 
-端末の URL を自分のブラウザで開きます。約2分後に架空の Bot が最初の予約を処理します。デモは端末内だけで動き、終了時にデータが消えます。終了は端末で Ctrl+C です。
+どちらも最初は架空の Bot で動き、約2分後にデモの予約を処理します。Windows はアプリを閉じると終了します。Ubuntu は端末で Ctrl+C を押します。
+
+[リリース候補 v0.1.0-rc.2](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.2) に Cerune と Node.js を同梱しています。Windows では [WebView2 ランタイム](https://developer.microsoft.com/microsoft-edge/webview2/)を使用します。MSI と Cordette.exe は未署名です。配布ページで SHA-256 を確認できます。展開して使える ZIP・tar.gz もあります。
 
 | やりたいこと | 操作 |
 | --- | --- |
@@ -26,7 +26,7 @@ Discord のリマインダーを手元のブラウザで管理できます。複
 
 ## テスト用のサーバーで使う
 
-[運用手順](docs/operations.ja.md)に沿って、配布版の `Check` で権限を調べ、`Live` で Bot を登録します。送信は画面の「起動する」を押すと始まります。RC はテスト専用の設定と保存先を使います。URL は管理用キーを含むので、端末とアドレスバーは手元だけで確認してください。
+[運用手順](docs/operations.ja.md)に沿って、Windows では「接続を確認」で権限を調べ、「Bot を管理」で登録します。Ubuntu では `cordette-rc check` と `cordette-rc live` を使います。送信は画面の「起動する」を押すと始まります。RC はテスト専用の設定と保存先を使います。URL は管理用キーを含むので、端末とアドレスバーは手元だけで確認してください。
 
 ## Cerune で Discord の投稿先を判定する
 
@@ -65,4 +65,4 @@ node --test
 
 初版は定期投稿に集中しています。[次の開発計画](docs/operations.ja.md#今後の開発)に、コマンド、機能モジュール、ワークフローをまとめました。
 
-[配布試験](scripts/bundle.py)では、Git に記録したファイルと[指定した版の実行ファイル](scripts/runtimes.json)で梱包し、展開後に予約計算・投稿前判定・別アプリからのライブラリ利用を4経路で照合します。変更したライブラリの検出、デモの起動、予約の復元も確認します。Windows・Linux の x64 環境で Git と Python 3.12 以降を用意し、変更をコミットしてから `python scripts/bundle.py` を実行します。出力先は `target/dist/<コミットID>` です。
+[配布試験](scripts/bundle.py)では、Git に記録したファイルと[指定した版の実行ファイル](scripts/runtimes.json)で梱包し、展開後に予約計算・投稿前判定・別アプリからのライブラリ利用を4経路で照合します。変更したライブラリの検出、デモの起動、予約の復元も確認します。Windows・Linux の x64 環境で Git と Python 3.12 以降を用意し、変更をコミットしてから `python scripts/bundle.py --installer` を実行します。Windows は .NET Framework の C# コンパイラ、Ubuntu は dpkg-deb を使います。出力先は `target/dist/<コミットID>` です。

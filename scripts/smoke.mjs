@@ -97,6 +97,36 @@ async function verify(root, home) {
     process.off('SIGTERM', cancel);
   }
 
+  if (process.platform === 'win32') {
+    stage = 'desktop handshake and shutdown';
+    for (const [command, expected] of [['DEMO', 0], ['LIVE', 2], ['INVALID', 2]]) {
+      const worker = spawn(binary('node'), ['server.mjs', '--desktop'], {
+        cwd: root, env, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'],
+      });
+      const done = new Promise((resolve, reject) => {
+        worker.once('close', resolve);
+        worker.once('error', reject);
+      });
+      const timeout = setTimeout(() => worker.kill(), 10_000);
+      try {
+        worker.stdin.write(command + '\n');
+        if (command === 'DEMO') {
+          const signal = AbortSignal.timeout(9_000);
+          const {port, key} = await session(worker.stdout, signal);
+          const reply = await read(port, '/api/state', signal, key);
+          check(reply.status === 200 && JSON.parse(reply.body).demo === true);
+          worker.stdin.end();
+        }
+        // With no storage key or an invalid command, startup must fail even
+        // while the parent is still waiting for a reply with the pipe open.
+        check(await done === expected);
+      } finally {
+        clearTimeout(timeout);
+        if (worker.exitCode === null) worker.kill();
+      }
+    }
+  }
+
   stage = 'demo storage';
   for (const folder of [home, root]) {
     const files = await readdir(folder, { recursive: true });

@@ -2,20 +2,20 @@
 
 [日本語](README.md) · [Discord for Cerune](packages/discord/README.en.md) · [Operation and recovery](docs/operations.en.md) · [Schedule calculation](src/schedule.ceru)
 
-Manage Discord reminders from a browser on your computer. Register several bots and servers, choose a channel, and schedule a single post or a recurring one. Cerune computes the next occurrence. The local process handles delivery while it is running, even after you close the browser.
+Schedule Discord reminders for multiple bots and servers. Choose a channel, a time and optional weekdays. Cerune computes the next occurrence and Cordette handles delivery while it runs.
 
 ![Reminder list and calendar with fictional servers in the Japanese interface](docs/images/reminders.png)
 
 ## Try the release candidate
 
-Download the archive from [v0.1.0-rc.1](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.1) and extract all files to a fresh folder. Cerune and Node.js are included.
-
-| Platform | Archive | Start the demo |
+| Platform | Download | Start |
 | --- | --- | --- |
-| Windows x64 | `Cordette-v0.1.0-rc.1-windows-x64.zip` | Double-click `Cordette.cmd` |
-| Linux x64 (tested on Ubuntu 24.04) | `Cordette-v0.1.0-rc.1-linux-x64.tar.gz` | Run `./Cordette.sh` from the extracted folder |
+| Windows 11 x64 | [Windows installer](https://github.com/Cerune-Lang/Cordette/releases/download/v0.1.0-rc.2/Cordette-v0.1.0-rc.2-windows-x64.msi) | Double-click the MSI, then open **Cordette RC** in Start. |
+| Ubuntu 24.04 x64 | [Ubuntu package](https://github.com/Cerune-Lang/Cordette/releases/download/v0.1.0-rc.2/Cordette-v0.1.0-rc.2-linux-x64.deb) | Run `sudo apt install ./Cordette-v0.1.0-rc.2-linux-x64.deb` from the download folder. Run `cordette-rc` and open the private URL it prints. |
 
-Open the private URL shown in your terminal. The first simulated reminder fires in about two minutes. The demo runs offline and discards its data when you press Ctrl+C. The interface is in Japanese.
+The Japanese interface opens with fictional bots. The first simulated reminder fires in about two minutes. Close the Windows app or press Ctrl+C in the Ubuntu terminal to end the demo.
+
+[v0.1.0-rc.2](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.2) includes Cerune and Node.js. The Windows app uses the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). The MSI and Cordette.exe are unsigned. The release page includes SHA-256 checksums and portable ZIP and tar.gz archives.
 
 | Task | Controls |
 | --- | --- |
@@ -26,7 +26,7 @@ Open the private URL shown in your terminal. The first simulated reminder fires 
 
 ## Use a test server
 
-Follow the [operations guide](docs/operations.en.md). Use Check to verify access, then Live to register a bot. Delivery requires pressing 起動する. The RC uses its own settings and data folder. Keep the terminal and address bar private as the URL contains the session key.
+Follow the [operations guide](docs/operations.en.md). In the Windows app choose 接続を確認 to check access and Bot を管理 to register a bot. On Ubuntu use `cordette-rc check` and `cordette-rc live`. Delivery requires pressing 起動する. The RC uses its own settings and data folder. Keep the terminal and address bar private as the URL contains the session key.
 
 ## Check Discord posting permissions in Cerune
 
@@ -65,4 +65,4 @@ node --test
 
 This first version focuses on reminders. See the [development plan](docs/operations.en.md#future-work) for commands, modules and workflows.
 
-[Distribution checks](scripts/bundle.py) assemble committed files and [pinned runtimes](scripts/runtimes.json), then compare scheduling, posting checks and an independent consumer on four routes after extraction. The tests also check detection of a modified library, demo startup and recovery. With Git and Python 3.12 or later on Windows or Linux x64, commit your changes and run `python scripts/bundle.py`. Archives go to `target/dist/<commit>`.
+[Distribution checks](scripts/bundle.py) assemble committed files and [pinned runtimes](scripts/runtimes.json), then compare scheduling, posting checks and an independent consumer on four routes after extraction. The tests also check detection of a modified library, demo startup and recovery. With Git and Python 3.12 or later on Windows or Linux x64, commit your changes and run `python scripts/bundle.py --installer`. Windows uses the .NET Framework C# compiler and Ubuntu uses dpkg-deb. Packages go to `target/dist/<commit>`.
