@@ -1,0 +1,17 @@
+schema = 1
+
+[tests.receipt]
+target = "receipt-test"
+routes = ["hir", "mir", "ssa", "vm"]
+
+[tests.receipt.expect]
+termination = "normal"
+stdout = """
+true
+false
+true
+false
+false
+false
+false
+"""

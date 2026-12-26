@@ -2,19 +2,25 @@ import "std:env" as env;
 
 // Public categories only. The window owns credentials and all side effects.
 fn decide(current: string, request: string, profile: string) -> string {
-    if current != "idle" && current != "demo" && current != "live" {
+    if current != "idle" && current != "home" && current != "live" {
         return "reject";
     }
     if profile != "ready" && profile != "setup" && profile != "test" {
         return "reject";
     }
-    if request == "demo" {
-        if current == "idle" || profile == "test" {
-            return "open-demo";
-        }
-        return "confirm-demo";
+    if profile == "test" && (request == "live" || current == "live") {
+        return "reject";
     }
-    if request != "live" || profile == "test" {
+    if request == "home" {
+        if current == "live" {
+            return "confirm-home";
+        }
+        if current == "home" {
+            return "keep";
+        }
+        return "open-home";
+    }
+    if request != "live" {
         return "reject";
     }
     if current == "live" {

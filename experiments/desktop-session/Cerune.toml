@@ -5,8 +5,12 @@ name = "cordette-desktop-session"
 run-permissions = true
 
 [sources]
-roots = ["src"]
+roots = ["src", "tests"]
 
 [targets.demo]
 kind = "application"
 entry = "src/demo.ceru"
+
+[targets.receipt-test]
+kind = "test"
+entry = "tests/receipt.ceru"

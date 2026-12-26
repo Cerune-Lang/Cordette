@@ -1,0 +1,23 @@
+import "std:process" as process;
+
+// Windows can request termination of a Job after its direct child exited.
+// Verify both reports and keep the flag for the driver to observe.
+pub fn acknowledged(out: process::Outcome, line: [u8]) -> bool {
+    r: = out.report;
+    process::Started::Yes {} = r.started else { return false; };
+    process::Failure::None {} = r.failure else { return false; };
+    process::Exit::Code { value: code } = r.exit else { return false; };
+    process::Cleanup::Complete { termination_requested: requested } = r.cleanup else { return false; };
+    process::Cleanup::Complete { termination_requested: reported } = r.cleanup_reported else { return false; };
+    n: = array_len(line);
+    if code != 0u32 || requested != reported || !r.progress_known ||
+       r.stdin_requested != 5u64 || r.stdin_accepted != 5u64 ||
+       array_len(out.stdout) != n || r.stdout_read != u64(n) || r.stdout_retained != u64(n) ||
+       r.stderr_read != 0u64 || r.stderr_retained != 0u64 || array_len(out.stderr) != 0 {
+        return false;
+    }
+    for (mut i: i64 = 0; i < n; i = i + 1) {
+        if out.stdout[i] != line[i] { return false; }
+    }
+    return true;
+}

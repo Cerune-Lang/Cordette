@@ -4,20 +4,27 @@
 
 ## Choose how to run Cordette
 
-The [v0.1.0-rc.3 downloads](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.3) include Cerune and Node.js. Check the version in the top left of the app. Start with the offline demo and its fictional bots.
+The [v0.1.0-rc.4 downloads](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.4) include Cerune and Node.js. The default launch opens Home, headed **Cordette へようこそ**.
 
-- **Windows x64** — Run `Cordette-v0.1.0-rc.3-windows-x64.msi` for the current user. Choose **Cordette RC** in Start. The demo opens in an app window using the WebView2 Runtime. Closing the window stops the scheduler.
-- **Ubuntu 24.04 x64** — In the download folder run `sudo apt install ./Cordette-v0.1.0-rc.3-linux-x64.deb`. The app lives in `/opt/cordette-rc` with its launcher at `/usr/bin/cordette-rc`. As a regular user, choose **Cordette RC** from the applications menu or run `cordette-rc`.
+- **Windows x64** — Run `Cordette-v0.1.0-rc.4-windows-x64.msi` for the current user. Choose **Cordette RC** in Start. Home opens in an app window using the WebView2 Runtime. Closing the window stops the scheduler.
+- **Ubuntu 24.04 x64** — In the download folder run `sudo apt install ./Cordette-v0.1.0-rc.4-linux-x64.deb`. The app lives in `/opt/cordette-rc` with its launcher at `/usr/bin/cordette-rc`. As a regular user, choose **Cordette RC** from the applications menu or run `cordette-rc`.
 - **Portable** — Extract the entire Windows ZIP or Linux tar.gz into a fresh folder. Run the commands below from that folder.
 
 On Ubuntu and in both portable editions, open the private URL printed in the terminal in your browser. Closing the tab leaves the scheduler running. Press Ctrl+C in the terminal to exit.
 
 | Task | Windows app | Windows terminal | Ubuntu package | Linux portable |
 | --- | --- | --- | --- | --- |
-| Open demo | デモ | `.\Cordette.cmd` | `cordette-rc demo` | `./Cordette.sh` |
+| Open Home | **Cordette RC** in Start | `.\Cordette.cmd` | `cordette-rc` | `./Cordette.sh` |
+| Open the demo | デモを試す on Home | `.\Demo.cmd` | `cordette-rc demo` | `./Demo.sh` |
 | Check access | 接続を確認 | `.\Check.cmd` | `cordette-rc check` | `./Check.sh` |
 | Manage bots | Bot を管理 | `.\Live.cmd` | `cordette-rc live` | `./Live.sh` |
 | Back up reminders and history | バックアップ | `.\Backup.cmd` | `cordette-rc backup` | `./Backup.sh` |
+
+## Choose a starting point on Home
+
+- **First bot.** Select **最初の Bot を登録** for setup instructions. Choose **設定名を見る** to see which environment variables to pass to the packaged app for the example alias `MINT`. Select **閉じる** to close the instructions.
+- **Returning users.** Supply the same storage key and bot settings as before. Choose **Bot を管理** in the Windows app or use the `Live` command in the table to open your saved bots and reminders.
+- **Offline demo.** Choose **デモを試す** to load two fictional bots and four reminders. In about two minutes, look for **デモ完了** under **送信履歴**. Choose **デモを終了** to clear the demo and return to Home.
 
 ## Provide settings for a test bot
 
@@ -28,19 +35,20 @@ Set-Location "$env:LOCALAPPDATA\Programs\Cordette RC"
 .\Cordette.exe
 ```
 
-The app reads the settings at launch and opens the demo first. Choose **接続を確認** to check permissions and **Bot を管理** to switch to live mode. Relaunch with updated settings after any change.
+The Windows app reads the settings at launch and opens Home. Relaunch with updated settings after any change. In a terminal, press Ctrl+C to exit Home or the demo before running `Check` and `Live` in that terminal.
 
 | Launch | Storage | Setting prefix |
 | --- | --- | --- |
-| Development `npm start` or packaged demo | Memory until exit | Fictional bots |
+| Home, including development `npm start` | Displays setup instructions | Available before setup |
+| Packaged demo or development `npm run demo` | Memory until the demo ends | Fictional bots |
 | Release candidate `Live` | Home folder, `.cordette-rc` | `CORDETTE_RC_` |
 | Future stable `Live` | Home folder, `.cordette` | `CORDETTE_` |
 
-Existing data from earlier source installs stays in `.cordette`. Create fresh test reminders in the RC. The development checkout now runs the demo. Use the packaged Check and Live launchers in place of the former `npm run check-bot` and `npm run live`.
+Existing data from earlier source installs stays in `.cordette`. Create fresh test reminders in the RC. The development checkout offers Home and the offline demo. Use the packaged Check and Live launchers in place of the former `npm run check-bot` and `npm run live`.
 
 ## Check access before posting
 
-Obtain permission to use the test server. Use a secret manager to provide `CORDETTE_RC_TOKEN_MINT` (bot token), `CORDETTE_RC_CHECK_GUILD` (server ID) and optionally `CORDETTE_RC_CHECK_CHANNEL` (channel ID) to the process. Run `Check`. The check uses Discord GET requests only and exits without creating a database or posting. Without a channel ID it looks for any eligible channel.
+Obtain permission to use the test server. Use a secret manager to provide `CORDETTE_RC_TOKEN_MINT` (bot token), `CORDETTE_RC_CHECK_GUILD` (server ID) and optionally `CORDETTE_RC_CHECK_CHANNEL` (channel ID) to the process. Choose **接続を確認** in the Windows app or run `Check` in a terminal. The check uses Discord GET requests only and exits without creating a database or posting. Without a channel ID it looks for any eligible channel.
 
 Share only the result word if you need help. Keep credentials, IDs, screens and terminal logs private.
 
@@ -56,8 +64,11 @@ Share only the result word if you need help. Keep credentials, IDs, screens and 
 1. Agree with the administrators on a channel and an opt-in role. Read the [Discord Developer Policy](https://support-dev.discord.com/hc/en-us/articles/8563934450327-Discord-Developer-Policy) and [Developer Terms](https://support-dev.discord.com/hc/en-us/articles/8562894815383-Discord-Developer-Terms-of-Service). Publish a privacy policy for your app and link to it in the Developer Portal and your server. Cover the data you collect, purpose, recipients, retention, contact and deletion process.
 2. [Create your Discord app](https://docs.discord.com/developers/quick-start/getting-started). Install it with the `bot` scope and grant View Channel and Send Messages in the intended channel. The scheduler can run without Administrator or the Message Content intent.
 3. Use a secret manager to generate a random 32-byte key and supply it to the process as `CORDETTE_RC_STORAGE_KEY` in 64 hexadecimal digits. Save the key securely away from the database. You need the same key on every launch. Supply the bot token in `CORDETTE_RC_TOKEN_MINT`. The alias `MINT` starts with an uppercase ASCII letter and can contain uppercase letters, digits and underscores, up to 31 characters. Give each bot its own variable. Keep secret values out of files and command history.
-4. Choose **Bot を管理** in the Windows app or run `Live` in an interactive terminal and open the displayed URL. Under Bot を登録 enter only the alias and the authorized server ID. Developer Mode enables Copy Server ID in Discord. You can register one bot in several servers.
-5. While stopped, save a one-time reminder in a test channel. Review the message and recipients before starting the bot with 起動する. Use 投稿先を更新 after changing permissions or channels.
+4. Look for `ready` after **接続を確認** or `Check`. Choose **Bot を管理** in the Windows app and confirm the switch. In a terminal, run `Live` and open the new URL it prints.
+5. On the **最初の Bot を迎えましょう** screen, choose **最初の Bot を登録** to open the registration form. Enter the alias (for example `MINT`) and authorized server ID, then select **確認して登録**. In Discord, enable Developer Mode to copy a server ID from its menu. Use **＋ Bot を登録** to add more registrations. You can register one bot in several servers.
+6. New bots start stopped. Save a one-time reminder in a test channel. Review the message and recipients before choosing **起動する** to start the bot. Use **投稿先を更新** after changing permissions or channels.
+
+**To return to Home**, choose **ホーム** in the Windows toolbar while managing bots and confirm that you want to stop processing reminders. In a terminal, press Ctrl+C to exit `Live`, then use the Open Home command from the table. When you reopen bot management, your reminders are still there and all bots start stopped.
 
 The console listens on `127.0.0.1`, port 47821 in live mode. Anyone who can reach the console and has its private link can manage reminders for this session. Use a trusted single-user machine and keep the port local.
 
@@ -96,13 +107,13 @@ Registrations and reminders last until deleted. The history retains the last 200
 
 ## Update, uninstall and restore
 
-1. Stop each bot and wait for deliveries to finish. In the Windows app switch to デモ and choose バックアップ. In a terminal press Ctrl+C and run Backup from the old version.
+1. Stop each bot and wait for deliveries to finish. In the Windows app, return to **ホーム** from bot management and choose **バックアップ**. If you are upgrading from RC3, switch to **デモ** before choosing **バックアップ**. In a terminal press Ctrl+C and run `Backup` from the old version.
 2. Copy the file shown after `Backup ready` from `.cordette-rc/backups/…/reminders.sqlite` under your home directory to a private location. Some scheduling data remains readable. Keep the key elsewhere.
-3. Exit the app. Keep the old portable folder and install the new version or extract it into a fresh directory. Try the demo, then open Live with your existing key. These RCs use database version 1 and stop before processing a newer format. Check release notes for migrations.
+3. Exit the app. Keep the old portable folder and install the new version or extract it into a fresh directory. Try the demo from Home and exit the demo, then open **Bot を管理** or `Live` with your existing key. These RCs use database version 1 and stop before processing a newer format. Check release notes for migrations.
 
 **Uninstall** after exiting the app. Remove Cordette RC from Installed apps on Windows, run `sudo apt remove cordette-rc` on Ubuntu or delete the portable app folder. Reminders and backups remain under `.cordette-rc` in your home directory.
 
-**To return to [portable rc.2](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.2)**, exit all copies and move the entire current `.cordette-rc` folder aside. Create an empty `.cordette-rc` and copy in just the pre-update `reminders.sqlite` backup to avoid mixing in old journal files. Run the rc.2 `.\Live.cmd` or `./Live.sh` with the original key. All bots start stopped. Compare Discord posts since the backup with the restored history. Adjust due dates for messages already delivered before starting the bots.
+**To return to [portable rc.3](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.3)**, exit all copies and move the entire current `.cordette-rc` folder aside. Create an empty `.cordette-rc` and copy in just the pre-update `reminders.sqlite` backup to avoid mixing in old journal files. Run the rc.3 `.\Live.cmd` or `./Live.sh` with the original key. All bots start stopped. Compare Discord posts since the backup with the restored history. Adjust due dates for messages already delivered before starting the bots.
 
 ## Future work
 

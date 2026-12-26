@@ -2,7 +2,7 @@
 
 [日本語](README.md)
 
-The Windows release uses [Cordette.exe](../../windows/Cordette.cs) to start the server. This experiment gives that job to a [Cerune application](src/demo.ceru). While the server is running, the [test driver](../../scripts/smoke.mjs) reads fictional reminders and requests a restart.
+In RC4, [Cordette.exe](../../windows/Cordette.cs) opens Home on Windows. Choose **デモを試す** to load fictional bots and reminders. In this experiment, a [Cerune app](src/demo.ceru) sends `DEMO` to start the demo directly. The [test driver](../../scripts/smoke.mjs) reads the fictional reminders and requests a restart.
 
 ## Run on Windows
 
@@ -15,7 +15,7 @@ $kit = 'target/Cordette-v0.1.0-rc.3-windows-x64'
 & "$kit/runtime/node.exe" scripts/smoke.mjs $kit --session ../Cerune/target/debug/cerune.exe
 ```
 
-After the usual distribution checks, the test starts the demo twice per route. Look for `Verified demo restart and shutdown` for HIR, MIR, SSA and VM, followed by `Cordette demo smoke check passed.`
+The example uses the published RC3 kit, so the driver skips the Home checks and tests the demo. It then starts the demo twice per route. Look for `Verified demo restart and shutdown` for HIR, MIR, SSA and VM, followed by `Cordette demo smoke check passed.`
 
 | Action | Expected result |
 | --- | --- |
@@ -24,6 +24,14 @@ After the usual distribution checks, the test starts the demo twice per route. L
 | The driver requests a restart | The app closes stdin and collects exit code 0 and the output. The next server rejects the old key |
 | The driver closes its input | The app finishes collecting the second server |
 
-[The project permits](Cerune.permissions.toml) a single target named `demo`. The driver registers the extracted Node.js executable and passes only Windows system directory variables. The address contains an ephemeral key. Use the command above so the driver keeps it on private pipes. Logs show only the route and check results. The test stops before launch if `NODE_DEBUG` or `NODE_DEBUG_NATIVE` is set because Node.js debugging can expose traffic.
+[The project permits](Cerune.permissions.toml) a single target named `demo`. The driver registers the extracted Node.js executable and passes only Windows system directory variables. The address contains an ephemeral key. Use the command above so the driver keeps it on private pipes. Logs show the route, launch number, termination request flag and check results. The test stops before launch if `NODE_DEBUG` or `NODE_DEBUG_NATIVE` is set because Node.js debugging can expose traffic.
+
+Windows may request termination of a job after its direct child exits with code 0. The driver records the `termination_requested` flag for each run. The [receipt check](src/receipt.ceru) requires a successful run, exit code 0 and matching reports of complete cleanup. It verifies that the child accepted five input bytes, returned exactly the notification line and wrote zero bytes to stderr.
+
+Run the [synthetic cases](tests/receipt.ceru) from this folder with Cerune 0.12.0. The four routes check successful cleanup with either flag, mismatched reports, incomplete cleanup and other failures.
+
+```shell
+cerune project test --manifest Cerune.toml --tests Cerune.test.toml --allow-read .
+```
 
 Each server has a 30-second lifetime limit. Long-running operation, live credentials and the window remain with the release app. The kit uses Cerune 0.12.0 for scheduling. The development compiler runs this experiment.

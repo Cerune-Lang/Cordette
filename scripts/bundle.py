@@ -32,8 +32,8 @@ src/discord.ceru src/main.ceru src/schedule.ceru src/desktop.ceru
 LIB = ["packages/discord/" + name for name in (
     "Cerune.toml", "src/permissions.ceru", "src/messages.ceru",
     "tests/messages.ceru", "tests/permissions.ceru")]
-COMMANDS = {"Cordette": "server.mjs --demo", "Check": "check-bot.mjs",
-            "Live": "server.mjs --live", "Backup": "backup.mjs"}
+COMMANDS = {"Cordette": "server.mjs --home", "Demo": "server.mjs --demo",
+            "Check": "check-bot.mjs", "Live": "server.mjs --live", "Backup": "backup.mjs"}
 
 
 def sha(data):

@@ -129,16 +129,16 @@ try {
     Write-Host 'Install the previous release and seed fictional reminders'
     Invoke-CordetteCheck $msi ('/i "{0}" /qn /norestart' -f $old.FullName)
     $remove = $old
-    Assert-CordetteInstall '0.1.2' '0.1.0-rc.2'
+    Assert-CordetteInstall '0.1.3' '0.1.0-rc.3'
     Invoke-CordetteCheck $node ('"{0}" "{1}" seed' -f $probe, $app)
     Write-Host 'Upgrade and verify the reminders'
     Invoke-CordetteCheck $msi ('/i "{0}" /qn /norestart' -f $new.FullName)
     $remove = $new
-    Assert-CordetteInstall '0.1.3' '0.1.0-rc.3'
+    Assert-CordetteInstall '0.1.4' '0.1.0-rc.4'
     Invoke-CordetteCheck $node ('"{0}" "{1}" verify' -f $probe, $app)
     Write-Host 'Reject a downgrade and verify the reminders again'
     Invoke-CordetteCheck $msi ('/i "{0}" /qn /norestart' -f $old.FullName) @(1603, 1638)
-    Assert-CordetteInstall '0.1.3' '0.1.0-rc.3'
+    Assert-CordetteInstall '0.1.4' '0.1.0-rc.4'
     Invoke-CordetteCheck $node ('"{0}" "{1}" verify' -f $probe, $app)
     $beforeRemoval = (Get-FileHash -LiteralPath $database).Hash
 
@@ -169,13 +169,13 @@ try {
             $setup.Dispose()
         }
     }
-    Write-Host 'Open the installed demo and exercise the Windows controls'
+    Write-Host 'Open Home, try the demo and return to Home in the installed app'
     Invoke-CordetteCheck $exe '--self-test'
 } finally {
     try {
         if ($remove) {
             Write-Host 'Uninstall and check the saved data'
-            if ((Get-CordetteVersion) -eq '0.1.2') { $remove = $old }
+            if ((Get-CordetteVersion) -eq '0.1.3') { $remove = $old }
             Invoke-CordetteCheck $msi ('/x "{0}" /qn /norestart' -f $remove.FullName)
             if ((Get-CordetteVersion) -or (Test-Path -LiteralPath $shortcut)) {
                 throw 'Uninstall left an application registration or shortcut.'

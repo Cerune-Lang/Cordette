@@ -1,24 +1,29 @@
-Cordette  •  v0.1.0-rc.3
+Cordette  •  v0.1.0-rc.4
 Discord リマインダー / Discord reminders
 
-1  デモを開く
+1  ホームを開く
    Windows x64  MSI を実行し、スタートメニューの Cordette RC を開きます。
    WebView2 ランタイムが必要です。ウィンドウを閉じると予約処理も終了します。
    Ubuntu 24.04 x64  ダウンロード先で次のコマンドを実行します。
-   sudo apt install ./Cordette-v0.1.0-rc.3-linux-x64.deb
+   sudo apt install ./Cordette-v0.1.0-rc.4-linux-x64.deb
    アプリ一覧の Cordette RC または一般ユーザーの端末で cordette-rc を実行します。
    展開版  ZIP または tar.gz をすべて展開し、Windows は Cordette.cmd、
    Linux は展開先で ./Cordette.sh を実行します。
 
    Ubuntu と展開版では端末の URL をブラウザで開き、終了時は端末で Ctrl+C を押します。
    URL は管理用キーを含みます。端末とアドレスバーは共有画像から外してください。
-   デモでは約2分で架空の投稿を確認できます。データは終了時に消えます。
+
+   「Cordette へようこそ」の画面で目的に合わせて操作を選びます。
+   「最初の Bot を登録」から準備手順を開き、「設定名を見る」で必要な設定を確認します。
+   「デモを試す」で架空の Bot と予約が表示され、約2分後に最初のデモ投稿を確認できます。
+   「デモを終了」で試した内容を消してホームに戻ります。
+   デモを直接開くには Demo.cmd、cordette-rc demo または ./Demo.sh を使います。
 
 2  許可を得たテストサーバーを使う
-   https://github.com/Cerune-Lang/Cordette/blob/v0.1.0-rc.3/docs/operations.ja.md
+   https://github.com/Cerune-Lang/Cordette/blob/v0.1.0-rc.4/docs/operations.ja.md
    秘密情報管理ツールで起動するプロセスにだけ環境変数を渡します。
    Check  CORDETTE_RC_TOKEN_MINT と CORDETTE_RC_CHECK_GUILD で投稿先を確認
-   Live   同じトークンと CORDETTE_RC_STORAGE_KEY で起動。画面で Bot を登録してから起動
+   Live   同じトークンと CORDETTE_RC_STORAGE_KEY で Bot の管理画面を開く
    Backup 予約と履歴を複製。復元には元の保存用鍵が必要
 
    Windows のインストール先は %LOCALAPPDATA%\Programs\Cordette RC です。
@@ -28,24 +33,38 @@ Discord リマインダー / Discord reminders
    cordette-rc check、cordette-rc live、cordette-rc backup を使います。
    Linux 展開版は ./Check.sh、./Live.sh、./Backup.sh を使います。
 
+   管理画面で「最初の Bot を登録」を選び、接続名とサーバー ID を入力して「確認して登録」を押します。
+   登録済みの方は、元の鍵と Bot の設定で「Bot を管理」または Live を開くと予約が表示されます。
+   投稿先と次回日時を確認してから「起動する」を押します。
+
 3  更新する
-   Bot を停止して送信完了を待ち、デモに戻って「バックアップ」を選ぶか、
-   端末版の終了後に Backup を実行します。保存用鍵はデータと異なる場所に保管します。
-   アンインストール後もホームの .cordette-rc に予約とバックアップが残ります。
-   rc.2 展開版へ戻すときは、運用手順で更新前の複製の復元と投稿の照合方法を確認してください。
+   Bot を停止して送信完了を待ちます。Windows の管理画面では「ホーム」に戻り、
+   「バックアップ」を選びます。端末版では Ctrl+C で Live を終了してから Backup を実行します。
+   保存用鍵はデータと異なる場所に保管します。
+   アンインストール後もホームディレクトリの .cordette-rc に予約とバックアップが残ります。
+   rc.3 展開版へ戻すときは、運用手順で更新前の複製の復元と投稿の照合方法を確認してください。
 
 Windows  •  Run the MSI, then open Cordette RC from Start (WebView2 Runtime required).
 Closing the window stops the scheduler. For the portable ZIP, extract all and open Cordette.cmd.
 Ubuntu   •  Install the .deb using the command above. Run cordette-rc or choose Cordette RC
 from the applications menu. For the portable tar.gz, extract all and run ./Cordette.sh.
 On Ubuntu and in portable editions open the private URL in your browser. Keep the link secret.
-Press Ctrl+C in the terminal to stop. The demo uses fictional reminders and resets on exit.
+Press Ctrl+C in the terminal to stop.
+
+On Home choose 最初の Bot を登録 for setup instructions, or デモを試す for fictional bots
+and reminders. デモを終了 clears the demo and returns to Home. To start the demo directly,
+use Demo.cmd, cordette-rc demo or ./Demo.sh.
 
 Pass secrets through a secret manager to the launch process only. Start Cordette.exe from
 the installation folder with those settings or use the terminal commands listed above.
-Check verifies access. Live can post to Discord. Stop bots and back up before updating.
+Choose 接続を確認 (Check) to verify access, then Bot を管理 (Live) to manage real bots.
+On the first visit choose 最初の Bot を登録, enter the alias and server ID, and select
+確認して登録. Reopen Live with your original storage key and bot settings to see saved
+reminders. Check the channel and next delivery time before choosing 起動する to start.
+Before updating, stop the bots and wait for pending posts. In the Windows app choose
+ホーム, then バックアップ. In a terminal, press Ctrl+C to exit Live, then run Backup.
 Uninstalling leaves reminders and backups in .cordette-rc under your home directory.
-Keep the storage key separately. For setup and rollback to portable rc.2 see
-https://github.com/Cerune-Lang/Cordette/blob/v0.1.0-rc.3/docs/operations.en.md
+Keep the storage key separately. For setup and rollback to portable rc.3 see
+https://github.com/Cerune-Lang/Cordette/blob/v0.1.0-rc.4/docs/operations.en.md
 
 The runtime folder includes Cerune, Node.js and their license notices.

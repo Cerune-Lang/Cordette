@@ -8,36 +8,14 @@
 <script src="/app.js" defer></script>
 </head>
 <body>
-<div class="shell">
-  <aside>
-    <div class="brand">
-      <svg viewBox="0 0 54 54" width="43" height="43" aria-hidden="true">
+<svg width="0" height="0" class="symbols" aria-hidden="true">
+  <symbol id="icon" viewBox="0 0 54 54">
         <rect x="1" y="1" width="52" height="52" rx="18" fill="#7269d6"/>
         <path d="M17 24Q8 4 20 10Q25 12 26 21L29 21Q31 6 38 10Q44 13 36 24Q50 43 27 44Q4 43 17 24" fill="#fff"/>
         <g fill="#4e447b"><circle cx="21" cy="31" r="1.9"/><circle cx="33" cy="31" r="1.9"/></g>
         <path d="M25 34q2 3 4 0" fill="none" stroke="#4e447b" stroke-width="1.7" stroke-linecap="round"/>
-      </svg>
-      Cordette
-    </div>
-    <p id="mode"></p>
-    <div class="subhead">サーバーと Bot</div>
-    <div id="accounts"></div>
-    <button id="register" class="dashed">＋ Bot を登録</button>
-    <div class="sidefoot">この端末で管理中<br>時刻の表示は日本時間です</div>
-  </aside>
-  <main>
-    <header>
-      <div><p id="guild"></p><h1>リマインダー</h1></div>
-      <button class="primary" id="new">＋ 予約を作る</button>
-    </header>
-    <div id="fault" role="alert"></div>
-    <section class="welcome" aria-label="Bot の運用">
-      <div>
-        <div class="statusline"><h2 id="bot"></h2><span class="pill" id="status"></span></div>
-        <p id="next"></p>
-        <div class="actions"><button id="toggle"></button><button id="refresh">投稿先を更新</button><button hidden id="forget">登録解除</button></div>
-      </div>
-      <svg viewBox="0 0 280 162" class="art" aria-hidden="true">
+      </symbol>
+  <symbol id="letter" viewBox="0 0 280 162">
         <defs>
           <linearGradient id="wash" x2=".2" y2="1"><stop stop-color="#d8f5fc"/><stop offset="1" stop-color="#9cc5ed"/></linearGradient>
           <g id="spark"><path d="M0 -10 Q1 -1 8 0 Q1 1 0 10 Q-1 1 -8 0 Q-1 -1 0 -10" fill="#fff5ac" stroke="#da994b" stroke-width="1"/></g>
@@ -59,9 +37,77 @@
           </g>
           <path d="M94 106Q106 96 115 110Q120 123 102 124Q94 122 94 116M209 94Q200 84 190 99Q183 111 199 113Q211 112 211 104" fill="#fffbfa"/>
         </g>
-      </svg>
+      </symbol>
+</svg>
+<div id="fault" role="alert"></div>
+<p id="loading" role="status">Cordette を開いています…</p>
+<div id="start" hidden>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 54 54" width="43" height="43" aria-hidden="true"><use href="#icon"/></svg>
+      Cordette
+    </div>
+    <small id="edition"></small>
+  </header>
+  <main>
+    <svg class="letter" viewBox="0 0 360 206" aria-hidden="true">
+      <defs>
+        <linearGradient id="sky" x2=".8" y2="1">
+          <stop stop-color="#dcdfff"/><stop offset="1" stop-color="#e2f6fc"/>
+        </linearGradient>
+      </defs>
+      <path fill="url(#sky)" d="M28 147C17 114 63 111 67 84C75 31 123 39 144 29C231 -14 280 20 282 72C284 100 350 107 329 142C305 185 45 197 28 147Z"/>
+      <path fill="#fff" opacity=".6" d="M33 152Q31 134 54 137C59 124 84 124 85 144Q111 142 106 160ZM244 142Q242 118 262 119C268 93 304 103 306 121Q335 117 334 142Z"/>
+      <g fill="#fff">
+        <circle cx="149" cy="32" r="3"/><circle cx="85" cy="96" r="5"/><circle cx="242" cy="67" r="4"/>
+      </g>
+      <g fill="#b4a6ee">
+        <circle cx="302" cy="77" r="4"/><circle cx="55" cy="66" r="3"/><circle cx="275" cy="159" r="3"/>
+      </g>
+      <use href="#letter" x="30" y="18" width="280" height="162"/>
+      <use href="#spark" x="72" y="150"/><use href="#spark" x="314" y="114"/>
+    </svg>
+    <h1 id="greeting">Cordette へようこそ</h1>
+    <p id="intro">Discord に届けるリマインダーを、<wbr>ここから作りましょう。</p>
+    <p id="liveIntro" hidden>接続名とサーバー ID を用意してください。<wbr>登録後に投稿先を選べます。</p>
+    <div class="choices">
+      <button class="primary" id="firstBot" aria-haspopup="dialog"><span aria-hidden="true">＋</span> 最初の Bot を登録</button>
+      <button id="tryDemo">
+        <svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path d="M5 4Q5 2 7 3L17 9Q18 10 17 11L7 17Q5 18 5 16Z" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>
+        デモを試す
+      </button>
+    </div>
+    <small id="demoHelp">デモは架空の Bot を使い、<wbr>投稿は画面の中だけで試せます。</small>
+  </main>
+  <p id="returning"></p>
+</div>
+<div id="dashboard" class="shell" hidden>
+  <aside>
+    <div class="brand">
+      <svg viewBox="0 0 54 54" width="43" height="43" aria-hidden="true"><use href="#icon"/></svg>
+      Cordette
+    </div>
+    <p id="mode"></p>
+    <button hidden id="exitDemo">デモを終了</button>
+    <div class="subhead">サーバーと Bot</div>
+    <div id="accounts"></div>
+    <button id="register" class="dashed">＋ Bot を登録</button>
+    <div class="sidefoot">この端末で管理中<br>時刻の表示は日本時間です<br><span id="version"></span></div>
+  </aside>
+  <main>
+    <header>
+      <div><p id="guild"></p><h1>リマインダー</h1></div>
+      <button class="primary" id="new">＋ 予約を作る</button>
+    </header>
+    <section class="welcome" aria-label="Bot の運用">
+      <div>
+        <div class="statusline"><h2 id="bot"></h2><span class="pill" id="status"></span></div>
+        <p id="next"></p>
+        <div class="actions"><button id="toggle"></button><button id="refresh">投稿先を更新</button><button hidden id="forget">登録解除</button></div>
+      </div>
+      <svg viewBox="0 0 280 162" class="art" aria-hidden="true"><use href="#letter"/></svg>
     </section>
-    <div class="split">
+    <div class="split" id="schedule">
       <section>
         <nav aria-label="表示する内容"><button id="plans" aria-pressed="true">予約一覧</button><button id="log" aria-pressed="false">送信履歴</button></nav>
         <div id="filter"></div>
@@ -75,6 +121,34 @@
     </div>
   </main>
 </div>
+<dialog id="setup" aria-labelledby="setupTitle">
+  <header><h2 id="setupTitle">最初の Bot を登録するには</h2>
+    <button type="button" class="cancel" aria-label="閉じる">×</button>
+  </header>
+  <p id="devHelp" hidden>この開発版ではデモを試せます。自分の Bot には Cordette の配布版を使います。</p>
+  <ol>
+    <li><strong>Discord で Bot を招待</strong>
+      <p>投稿先のサーバーに追加し、チャンネルの閲覧と送信を許可します。開発者モードでサーバー ID をコピーします。</p>
+    </li>
+    <li><strong>端末で接続名と保存用の鍵を設定</strong>
+      <p>秘密情報管理ツールで、起動するアプリにだけ次の設定を渡します。設定を変えたらアプリを開き直します。</p>
+      <details>
+        <summary>設定名を見る</summary>
+        <p>接続名を MINT にした場合</p>
+        <dl>
+          <dt id="tokenName"></dt><dd>Bot トークン</dd>
+          <dt id="checkName"></dt><dd>接続確認用のサーバー ID</dd>
+          <dt id="keyName"></dt><dd>保存用の鍵（ランダムな32バイトを16進数64桁で指定）。次回も同じ鍵を使います。</dd>
+        </dl>
+      </details>
+    </li>
+    <li><strong>接続を確認して登録</strong>
+      <p id="openLive"></p>
+      <p>登録画面に入力するのは接続名とサーバー ID だけです。Bot は停止中の状態で追加されます。</p>
+    </li>
+  </ol>
+  <footer><button class="primary cancel" type="button">ホームに戻る</button></footer>
+</dialog>
 <dialog id="editor" aria-labelledby="editorTitle">
   <form id="form">
     <h2 id="editorTitle">予約を作る</h2>
@@ -98,7 +172,7 @@
 <dialog id="add" aria-labelledby="addTitle">
   <form id="addForm">
     <h2 id="addTitle">Bot とサーバーを登録</h2>
-    <p>事前に Bot をサーバーに追加します。端末側で設定した CORDETTE_TOKEN_ に続く名前だけを入力します。トークンそのものは貼り付けないでください。</p>
+    <p id="registerHelp"></p>
     <label>接続名<input required id="key" placeholder="MINT" maxlength="31" pattern="[A-Z][A-Z0-9_]{0,30}" autocomplete="off"></label>
     <label>サーバー ID<input required id="guildId" placeholder="Discord でコピーした ID" inputmode="numeric" pattern="[1-9][0-9]{0,19}" maxlength="20"></label>
     <div class="warning" role="alert"></div>

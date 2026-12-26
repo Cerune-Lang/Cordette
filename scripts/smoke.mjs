@@ -12,7 +12,7 @@ function check(ok) {
   if (!ok) throw new Error(stage);
 }
 
-// Accept only the demo server's exact loopback address. Keep its fragment in memory.
+// Accept only the local server's exact loopback address. Keep its fragment in memory.
 function parseAddress(line) {
   const match = /^http:\/\/127\.0\.0\.1:([1-9]\d{0,4})\/#([\w-]{43})$/.exec(line);
   check(match);
@@ -102,6 +102,10 @@ async function verifySessions(root, home, compiler) {
         previous = key;
         if (i === 0) child.stdin.write('restart\n');
         else child.stdin.end();
+        stage = 'session cleanup ' + route;
+        const requested = (await lines.next()).value;
+        check(requested === 'false' || requested === 'true');
+        console.log(route, i + 1, 'termination_requested=' + requested);
       }
       stage = 'session collection ' + route;
       check((await lines.next()).value === 'closed' && (await lines.next()).done);
@@ -118,18 +122,24 @@ async function verifySessions(root, home, compiler) {
   }
 }
 
-async function verify(root, home, compiler) {
-  stage = 'bundled runtime';
-  const suffix = process.platform === 'win32' ? '.exe' : '';
-  const binary = name => join(root, 'runtime', name + suffix);
-  check((await stat(binary('cerune'))).isFile());
-  const env = { HOME: home, USERPROFILE: home, TEMP: home, TMP: home, TMPDIR: home, PATH: '', CERUNE_BIN: '' };
-  for (const key of ['SystemRoot', 'WINDIR']) {
-    if (process.env[key]) env[key] = process.env[key];
+function checkHome(state, desktop) {
+  check(state.home === true && state.demo === false && state.desktop === desktop);
+  check(state.fault === null && state.version?.startsWith('v'));
+  for (const list of [state.bots, state.reminders, state.history]) {
+    check(Array.isArray(list) && list.length === 0);
   }
+}
 
-  stage = 'demo startup';
-  const child = spawn(binary('node'), ['server.mjs', '--demo'], {
+function checkDemo(state) {
+  check(state.demo === true && state.fault === null);
+  check(state.bots.map(b => b.bot.id).sort().join(',') === 'COCOA,MINT');
+  check(state.reminders.length === 4);
+  check(state.bots.every(b => state.reminders.some(r => r.bot === b.id)));
+}
+
+async function verifyServer(root, node, env, mode) {
+  stage = mode + ' startup';
+  const child = spawn(node, ['server.mjs', mode], {
     cwd: root, env, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'],
   });
   const closed = new Promise(done => child.once('close', done));
@@ -142,16 +152,30 @@ async function verify(root, home, compiler) {
   process.once('SIGTERM', cancel);
   try {
     const { port, key } = await session(child.stdout, signal);
-    stage = 'unauthenticated request';
+    stage = mode + ' without a session';
     check((await localRequest(port, '/api/state', signal)).status === 403);
-    stage = 'demo fixtures';
-    const result = await localRequest(port, '/api/state', signal, key);
-    check(result.status === 200);
-    const state = JSON.parse(result.body);
-    check(state.demo === true && state.fault === null);
-    check(state.bots.map(b => b.bot.id).sort().join(',') === 'COCOA,MINT');
-    check(state.reminders.length === 4);
-    check(state.bots.every(b => state.reminders.some(r => r.bot === b.id)));
+    const selectDemo = JSON.stringify({op:'demo'});
+    check((await localRequest(port, '/api/manage', signal, null, selectDemo)).status === 403);
+    const api = async data => {
+      const path = data ? '/api/manage' : '/api/state';
+      const result = await localRequest(port, path, signal, key, data);
+      check(result.status === 200);
+      return JSON.parse(result.body);
+    };
+    if (mode === '--home') {
+      stage = 'empty home';
+      checkHome(await api(), false);
+      stage = 'home permissions';
+      const denied = await localRequest(port, '/api/manage', signal, key, JSON.stringify({op:'live'}));
+      check(denied.status === 400 && JSON.parse(denied.body).error === 'unknown-operation');
+      checkHome(await api(), false);
+      stage = 'select demo';
+      const seeded = await api(selectDemo);
+      check(seeded.home === false);
+      checkDemo(seeded);
+    }
+    stage = mode + ' demo fixtures';
+    checkDemo(await api());
 
     stage = 'static assets';
     for (const file of ['index.html', 'style.css', 'app.js']) {
@@ -159,10 +183,14 @@ async function verify(root, home, compiler) {
       check(asset.status === 200 && asset.body.length > 0);
       check(asset.body === await readFile(join(root, 'public', file), 'utf8'));
     }
-    const sent = JSON.stringify({op:'stop',bot:1});
-    const change = await localRequest(port, '/api/manage', signal, key, sent);
-    const after = JSON.parse(change.body);
-    check(change.status === 200 && after.demo && !after.bots[0].active && after.version?.startsWith('v'));
+    stage = mode + ' stop demo bot';
+    const after = await api(JSON.stringify({op:'stop',bot:1}));
+    check(after.demo && !after.bots[0].active && after.version?.startsWith('v'));
+    if (mode === '--home') {
+      stage = 'return to empty home';
+      checkHome(await api(JSON.stringify({op:'home'})), false);
+      checkHome(await api(), false);
+    }
     check(child.exitCode === null && child.signalCode === null && !signal.aborted);
   } finally {
     clearTimeout(deadline);
@@ -173,10 +201,38 @@ async function verify(root, home, compiler) {
     process.off('SIGINT', cancel);
     process.off('SIGTERM', cancel);
   }
+}
+
+async function verify(root, home, compiler) {
+  stage = 'bundled runtime';
+  const suffix = process.platform === 'win32' ? '.exe' : '';
+  const binary = name => join(root, 'runtime', name + suffix);
+  check((await stat(binary('cerune'))).isFile());
+  const env = { HOME: home, USERPROFILE: home, TEMP: home, TMP: home, TMPDIR: home, PATH: '', CERUNE_BIN: '' };
+  for (const key of ['SystemRoot', 'WINDIR']) {
+    if (process.env[key]) env[key] = process.env[key];
+  }
+
+  // The optional Cerune experiment also runs against the published rc.3 kit.
+  const {version} = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
+  const hasHome = !(compiler && version === '0.1.0-rc.3');
+  if (hasHome) {
+    stage = 'portable launchers';
+    const win = process.platform === 'win32';
+    for (const [file, mode] of [['Cordette', '--home'], ['Demo', '--demo']]) {
+      const script = await readFile(join(root, file + (win ? '.cmd' : '.sh')), 'utf8');
+      const node = win ? '".\\runtime\\node.exe"' : 'exec ./runtime/node';
+      check(script.split(/\r?\n/).includes(node + ' server.mjs ' + mode));
+    }
+    await verifyServer(root, binary('node'), env, '--home');
+  }
+  await verifyServer(root, binary('node'), env, '--demo');
 
   if (process.platform === 'win32') {
-    stage = 'desktop handshake and shutdown';
-    for (const [command, expected] of [['DEMO', 0], ['LIVE', 2], ['INVALID', 2]]) {
+    const commands = [['DEMO', 0], ['LIVE', 2], ['INVALID', 2]];
+    if (hasHome) commands.push(['HOME', 0], [null, 2]);
+    for (const [command, expected] of commands) {
+      stage = 'desktop handshake and shutdown ' + (command ?? 'EOF');
       const worker = spawn(binary('node'), ['server.mjs', '--desktop'], {
         cwd: root, env, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'],
       });
@@ -186,12 +242,16 @@ async function verify(root, home, compiler) {
       });
       const timeout = setTimeout(() => worker.kill(), 10_000);
       try {
-        worker.stdin.write(command + '\n');
-        if (command === 'DEMO') {
+        if (command === null) worker.stdin.end();
+        else worker.stdin.write(command + '\n');
+        if (expected === 0) {
           const signal = AbortSignal.timeout(9_000);
           const {port, key} = await session(worker.stdout, signal);
           const reply = await localRequest(port, '/api/state', signal, key);
-          check(reply.status === 200 && JSON.parse(reply.body).demo === true);
+          check(reply.status === 200);
+          const state = JSON.parse(reply.body);
+          if (command === 'HOME') checkHome(state, true);
+          else checkDemo(state);
           worker.stdin.end();
         }
         // With no storage key or an invalid command, startup must fail even
@@ -205,7 +265,7 @@ async function verify(root, home, compiler) {
   }
 
   if (compiler) await verifySessions(root, home, compiler);
-  stage = 'demo storage';
+  stage = 'offline storage';
   for (const folder of [home, root]) {
     const files = await readdir(folder, { recursive: true });
     check(!files.some(name => /\.(sqlite3?|db)(-|$)/i.test(name)));

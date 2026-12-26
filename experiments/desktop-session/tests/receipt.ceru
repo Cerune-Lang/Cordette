@@ -1,0 +1,33 @@
+import "../src/receipt.ceru" as receipt;
+import "std:process" as process;
+import "std:string" as text;
+
+fn accepts(cleanup: process::Cleanup, reported: process::Cleanup, code: u32, known: bool, bytes: string) -> bool {
+    r: = process::Report {
+        origin: process::Origin { node_id: 1, source_id: 0, start: 1, end: 2 },
+        started: process::Started::Yes {}, stdin_requested: 5, stdin_accepted: 5,
+        stdout_limit: 128, stderr_limit: 4096, timeout_ms: 30000,
+        stdout_read: 3, stdout_retained: 3, stderr_read: 0, stderr_retained: 0,
+        progress_known: known, exit: process::Exit::Code { value: code },
+        failure: process::Failure::None {}, cleanup: cleanup, cleanup_reported: reported,
+    };
+    return receipt::acknowledged(process::Outcome {
+        report: r, stdout: text::to_bytes(bytes), stderr: text::to_bytes(""),
+    }, text::to_bytes("ok\n"));
+}
+
+fn main() -> void {
+    done: = process::Cleanup::Complete { termination_requested: false };
+    requested: = process::Cleanup::Complete { termination_requested: true };
+    incomplete: = process::Cleanup::Incomplete {
+        child_reaped: true, handles_closed: false, scope_finished: false,
+        error: process::CleanupError::Timeout {},
+    };
+    print(accepts(done, done, 0, true, "ok\n"));
+    print(accepts(requested, done, 0, true, "ok\n"));
+    print(accepts(requested, requested, 0, true, "ok\n"));
+    print(accepts(requested, requested, 0, true, "no\n"));
+    print(accepts(requested, requested, 0, false, "ok\n"));
+    print(accepts(requested, requested, 1, true, "ok\n"));
+    print(accepts(incomplete, incomplete, 0, true, "ok\n"));
+}
