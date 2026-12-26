@@ -1,5 +1,4 @@
 """Build Cordette.exe and its per-user MSI from the tested Windows payload."""
-import json
 import os
 from pathlib import Path
 import subprocess
@@ -13,6 +12,9 @@ SDK = ("https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.4443.3
        "a570cb0767db31c525040c4f889aa32cedbd71ff92d5fc2e0e98b85f9530d44b")
 WIX = ("https://github.com/wixtoolset/wix3/releases/download/wix3141rtm/wix314-binaries.zip",
        "6ac824e1642d6f7277d0ed7ea09411a508f6116ba6fae0aa5f2c7daa2ff43d31")
+PREVIOUS_MSI = ("https://github.com/Cerune-Lang/Cordette/releases/download/v0.1.0-rc.2/"
+                "Cordette-v0.1.0-rc.2-windows-x64.msi",
+                "89fc35dd083ee711b643d757c35bd66a72e9f2dc9287677a34cc322ad3e1c4b5")
 
 
 def package(files, work, dest, version):
@@ -38,12 +40,9 @@ def package(files, work, dest, version):
     wix = work / "wix"
     with zipfile.ZipFile(download(*WIX)) as tools:
         tools.extractall(wix)
-    # The previous MSI is a synthetic fixture, never a release asset.
+    # Test the upgrade from the published installer. Only the candidate goes into dist.
     previous = ROOT / "target/installer-tests" / dest.parent.name / "previous.msi"
-    pkg = json.loads(files["package.json"])
-    pkg["version"] = "0.1.0-rc.1"
-    manifest = folder / "package.json"
-    manifest.write_text(json.dumps(pkg), encoding="utf-8")
-    build_msi(wix, folder, previous, pkg["version"])
-    manifest.write_bytes(files["package.json"])
+    previous.parent.mkdir(parents=True, exist_ok=True)
+    with download(*PREVIOUS_MSI) as msi, previous.open("xb") as output:
+        output.write(msi.getbuffer())
     build_msi(wix, folder, dest, version)
