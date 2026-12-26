@@ -1,0 +1,59 @@
+# Running reminders
+
+[日本語](operations.ja.md) · [Quick start](../README.en.md)
+
+## Check access before posting
+
+Obtain permission to use the test server. Use a secret manager to provide `CORDETTE_TOKEN_MINT` (bot token), `CORDETTE_CHECK_GUILD` (server ID) and optionally `CORDETTE_CHECK_CHANNEL` (channel ID) to the process. Run `npm run check-bot`. The check uses Discord GET requests only and exits without creating a database or posting. Without a channel ID it looks for any eligible channel.
+
+Share only the result word if you need help. Keep credentials, IDs, screens and terminal logs private.
+
+| Result | Interpretation |
+| --- | --- |
+| `ready` | Found a channel with View Channel and Send Messages permissions. |
+| `unavailable` | Check the channel type, ID and permissions. |
+| `setup` / `authorization` | Check configuration or the bot's credentials and membership. |
+| `wait` / `failed` | Allow time for rate limits or check connectivity. |
+
+## Connect a server
+
+1. Agree with the administrators on a channel and an opt-in role. Read the [Discord Developer Policy](https://support-dev.discord.com/hc/en-us/articles/8563934450327-Discord-Developer-Policy) and [Developer Terms](https://support-dev.discord.com/hc/en-us/articles/8562894815383-Discord-Developer-Terms-of-Service). Publish a privacy policy for your app and link to it in the Developer Portal and your server. Cover the data you collect, purpose, recipients, retention, contact and deletion process.
+2. [Create your Discord app](https://docs.discord.com/developers/quick-start/getting-started). Install it with the `bot` scope and grant View Channel and Send Messages in the intended channel. The scheduler can run without Administrator or the Message Content intent.
+3. Use a secret manager to generate a random 32-byte key and supply it to the process as `CORDETTE_STORAGE_KEY` in 64 hexadecimal digits. Save the key securely away from the database. You need the same key on every launch. Supply the bot token in `CORDETTE_TOKEN_MINT`. The alias `MINT` starts with an uppercase ASCII letter and can contain uppercase letters, digits and underscores, up to 31 characters. Give each bot its own variable. Keep secret values out of files and command history.
+4. Run `npm run live` in an interactive terminal and open the displayed URL. Under Bot を登録 enter only the alias and the authorized server ID. Developer Mode enables Copy Server ID in Discord. You can register one bot in several servers.
+5. While stopped, save a one-time reminder in a test channel. Review the message and recipients before starting the bot with 起動する. Use 投稿先を更新 after changing permissions or channels.
+
+The console listens on `127.0.0.1`, port 47821 in live mode. Anyone who can reach the console and has its private link can manage reminders for this session. Use a trusted single-user machine and keep the port local.
+
+## Delivery and recovery
+
+The [scheduler](../lib/runtime.mjs) checks the oldest eligible reminder per running registration about every five seconds. Stopping allows an in-flight request to finish. While the computer sleeps or the process is closed, processing pauses. All registrations start stopped on restart.
+
+| History | Interpretation and action |
+| --- | --- |
+| 送信済み | Discord returned a message ID. Check it in the history. |
+| 再試行待ち | Wait for the [rate limit](https://docs.discord.com/developers/topics/rate-limits) and retry with the same nonce. |
+| 期限切れ | A delay of five minutes or more skips the missed post and computes the next date. |
+| 結果不明 | Power loss, a timeout or another failure left delivery uncertain. Check the channel before scheduling a replacement. |
+| 送信失敗 | Check the destination and permissions. Recurring reminders retain their next date. Edit a one-time reminder to reschedule. |
+
+The [Discord client](../lib/discord.mjs) checks the bot, server, [effective permissions](https://docs.discord.com/developers/topics/permissions) and role before posting to a text or announcement channel. Select up to one mentionable role in the editor. Broadcast, user and role mentions in the message body cause a validation error.
+
+SQLite records the next date and the attempt in one transaction before the POST. [Discord's nonce check](https://docs.discord.com/developers/resources/message#create-message) covers a limited window. An uncertain delivery requires manual review.
+
+## Data on this computer
+
+Cordette stores the database in `.cordette/reminders.sqlite` under the home directory. The alias, Discord names and IDs, titles, content, recipients and message IDs are [encrypted with AES-256-GCM](../lib/private-fields.mjs). A wrong key stops startup before recovery. Local record numbers, times, weekdays, status and error categories remain visible. Protect the user account, disk and backups. Bot credentials and the storage key come from the process environment. The time calculation receives three numbers.
+
+Registrations and reminders last until deleted. The history retains the last 200 attempts across registrations including rate-limit waits. 削除 removes a reminder. To remove a registration, its reminders and history, stop the bot and choose 登録解除. Promptly delete the relevant data when retiring a bot or handling a deletion request. Manage Discord messages, server membership and backups at their respective locations. If a token leaks, regenerate it in Discord, update the secret and restart.
+
+## Future work
+
+| Feature | First checks |
+| --- | --- |
+| Custom slash commands | Review registration changes on a test server, caller permissions and duplicate interactions. |
+| Modules | Enable and stop features per server and validate settings and requested permissions. |
+| Events, conditions and actions | Replay weekday and time decisions to inspect the proposed post before delivery. |
+| Custom Cerune functions | Pass explicit inputs to a program that proposes a message. Compare outputs and stopping points in Paletta. Keep credentials and delivery in the worker. |
+
+The bundled [next](../src/main.ceru) app computes the first occurrence strictly after a reference time, given a start time and weekday mask. Monday uses the low bit. A zero mask means one occurrence.

@@ -1,0 +1,128 @@
+* { box-sizing:border-box }
+:root {
+  font-family: "Segoe UI","Yu Gothic UI","Hiragino Sans",Meiryo,sans-serif;
+  color:#302c51; background:#f8f8fd; font-size:15px; line-height:1.55;
+  --muted:#686580; --accent:#665abc; --line:#e4e3f1; --light:#f1efff;
+}
+body,h1,h2,h3,p { margin:0 }
+button,input,textarea,select { font:inherit; color:inherit; min-width:0 }
+button { font-weight:600; cursor:pointer; border:0; background:white; padding:9px 14px; border-radius:12px; transition:background .14s }
+button:hover { background:var(--light); color:var(--accent) }
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible { outline:3px solid #896adc; outline-offset:2px }
+button:disabled { cursor:default; opacity:.58 }
+[hidden] { display:none!important }
+button.primary { background:#6b5bc8; color:#fff; box-shadow:0 5px 12px #7162c92e; padding:12px 20px; font-size:.97rem }
+button.primary:hover { background:#5746ab }
+h1 { letter-spacing:.04em; font-size:1.9rem }
+h2 { font-size:1.2rem }
+h3 { font-size:1.05rem }
+p,small { color:var(--muted) }
+small { font-size:.86rem }
+.shell { display:grid; grid-template-columns:244px minmax(0,1fr); min-height:100vh }
+aside { border-right:1px solid var(--line); background:white; padding:35px 20px; display:flex; flex-direction:column; gap:18px }
+.brand { display:flex; align-items:center; gap:11px; font-size:1.75rem; font-weight:800; letter-spacing:-.05em; color:#464067; margin-left:5px }
+#mode { font-size:.8rem; padding:7px; text-align:center; background:#fff5e6; color:#865131; border-radius:12px; font-weight:bold }
+.subhead { margin:14px 10px 0; font-size:.83rem; color:var(--muted); font-weight:600 }
+#accounts { display:grid; gap:8px; min-width:0 }
+.account { display:flex; align-items:center; gap:10px; width:100%; padding:12px; font-size:.96rem; text-align:left; overflow-wrap:anywhere }
+.account[aria-pressed=true] { background:var(--light); color:#584eac }
+.account small { display:block; font-weight:400; margin-top:2px }
+.avatar { display:grid; place-items:center; flex:0 0 35px; height:35px; border-radius:13px; color:#23705b; background:#baf0df }
+.account:nth-child(even) .avatar { background:#ffe0d7; color:#984a43 }
+.dashed { font-size:.9rem; border:1px dashed #bbb6dc; color:var(--accent); padding:12px }
+.sidefoot { color:var(--muted); margin-top:auto; padding:32px 7px 0; font-size:.8rem; line-height:1.9 }
+main { padding:38px clamp(24px,4vw,70px); width:100%; max-width:1350px; margin:0 auto; min-width:0 }
+header,.statusline,.month,.legend,nav,footer,.actions,.meta { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+header,.legend { justify-content:space-between }
+#guild { font-size:.91rem; color:var(--accent); font-weight:600; margin-bottom:4px; overflow-wrap:anywhere }
+.welcome { position:relative; margin:24px 0 30px; background:linear-gradient(115deg,#e3f9f5 0%,#e9ecff 51%,#ede6fb 100%); border-radius:24px; padding:23px 30px; display:flex; align-items:center; justify-content:space-between; gap:12px; overflow-wrap:anywhere }
+.welcome h2 { font-size:1.35rem }
+.welcome p { margin:7px 0 17px; color:#534f74 }
+.art { width:min(32%,285px); margin:-14px 0; flex-shrink:0 }
+.actions button { font-size:.9rem; padding:8px 17px; color:#4b4381 }
+#toggle { background:#504779; color:white }
+#toggle:hover { background:#413964 }
+.pill { display:inline-block; font-size:.78rem; color:#584fa5; background:#efedff; border-radius:20px; padding:4px 10px; font-weight:600; white-space:nowrap }
+.good { background:#cbf3e4; color:#195f51 }
+.caution { background:#fff0cf; color:#844708 }
+.split { display:grid; grid-template-columns:minmax(0,1fr) minmax(277px,34%); gap:26px; align-items:start }
+.split>section { min-width:0 }
+nav { gap:20px; margin-bottom:17px; border-bottom:1px solid var(--line) }
+nav button { border-radius:0; border-bottom:3px solid transparent; padding:8px 3px 12px; font-size:1.05rem; background:none; color:var(--muted) }
+nav button[aria-pressed=true] { border-color:#7665d3; color:#5447a5 }
+#filter button { background:#eeeafa; color:var(--accent); margin-bottom:12px }
+#cards { display:grid; gap:13px }
+article,.calendar,.empty { background:white; border:1px solid var(--line); border-radius:19px; box-shadow:0 4px 16px #43325a05 }
+article { padding:19px; display:grid; grid-template-columns:89px minmax(0,1fr); gap:18px; overflow-wrap:anywhere }
+.when { text-align:center; border-right:1px solid var(--line); padding:4px 16px 0 0 }
+.when strong { display:block; font-size:1.35rem; font-variant-numeric:tabular-nums; color:#6053b4 }
+article p { font-size:.92rem; margin:5px 0; white-space:pre-wrap }
+.meta { margin-top:7px; gap:8px }
+.meta button { font-size:.84rem; color:var(--accent); padding:5px 8px; background:#f6f6fd }
+.meta button:first-of-type { margin-left:auto }
+.meta button:last-child { color:#95516b }
+.calendar { padding:19px 17px }
+.month { margin-bottom:16px; gap:4px }
+.month h2 { margin-right:auto; font-size:1.1rem }
+.month button { font-size:1.6rem; padding:0 11px; line-height:34px }
+#grid { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); text-align:center; row-gap:4px }
+#grid small { font-size:.8rem; padding:4px 0; margin-bottom:5px }
+#grid button { padding:5px 0 10px; font-size:.9rem; font-weight:500; position:relative; font-variant-numeric:tabular-nums }
+#grid .marked::after { content:""; position:absolute; bottom:4px; left:50%; transform:translateX(-50%); width:5px; height:5px; border-radius:100%; background:#8373dd }
+#grid [aria-current=date] { background:var(--light); color:#5542a7; font-weight:700 }
+#grid [aria-pressed=true] { background:var(--accent); color:white }
+#grid [aria-pressed=true].marked::after { background:white }
+.legend { font-size:.8rem; color:var(--accent); border-top:1px solid var(--line); margin-top:14px; padding-top:9px }
+.legend button { padding:5px 9px }
+.empty { color:var(--muted); text-align:center; padding:30px 14px }
+dialog { color:inherit; border:0; border-radius:22px; box-shadow:0 20px 90px #221c6336; padding:27px; width:min(526px,94vw); max-height:94dvh }
+dialog::backdrop { background:#25234966 }
+form { display:grid; gap:15px }
+form p { font-size:.9rem }
+label { display:grid; gap:5px; font-size:.9rem; font-weight:600; min-width:0 }
+input,select,textarea { border:1px solid #c9c7df; background:#fdfdff; border-radius:10px; padding:10px; font-weight:400; width:100%; font-size:.96rem }
+textarea { resize:vertical }
+.pair { display:grid; gap:14px; grid-template-columns:56% minmax(0,1fr) }
+footer { justify-content:flex-end }
+#week { display:flex; justify-content:space-between; gap:3px }
+#week button { padding:7px 0; flex:1; background:#eeeafa }
+#week [aria-pressed=true] { background:#6659b7; color:white }
+.warning,#fault { font-size:.9rem; color:#a03c56 }
+.warning:empty,#fault:empty,#notice:empty { display:none }
+#notice { position:fixed; bottom:22px; left:50%; transform:translateX(-50%); background:#3d395d; color:white; font-size:.92rem; border-radius:13px; padding:13px 19px; box-shadow:0 6px 25px #302c5140; max-width:90%; width:max-content }
+@media(max-width:1080px) {
+  .shell { grid-template-columns:205px minmax(0,1fr) }
+  aside { padding:28px 12px }
+  .split { gap:16px }
+  .welcome { padding:20px }
+  article { padding:14px; gap:10px; grid-template-columns:75px minmax(0,1fr) }
+  .when { padding-right:10px }
+}
+@media(max-width:940px) {
+  .shell { grid-template-columns:minmax(0,1fr) }
+  aside { display:flex; flex-wrap:wrap; flex-direction:row; align-items:center; padding:14px 5%; gap:9px; border-bottom:1px solid var(--line) }
+  #accounts { order:2; display:flex; flex-wrap:wrap; flex:1 0 100% }
+  .account { width:auto; padding:6px 10px }
+  .subhead,.sidefoot { display:none }
+  main { padding:23px 5% }
+  .dashed { padding:8px; margin-left:auto }
+}
+@media(max-width:735px) {
+  .split { grid-template-columns:1fr }
+  .calendar { order:-1 }
+  #grid { row-gap:0 }
+  #grid button { padding:4px 0 8px }
+  .brand { font-size:1.45rem }
+  .brand svg { width:34px }
+  #mode { font-size:.72rem }
+  h1 { font-size:1.42rem }
+  button.primary { padding:10px 13px }
+  .art { display:none }
+  .pair { grid-template-columns:minmax(0,1fr) }
+  .account { max-width:100%; font-size:.88rem }
+  .account small { font-size:.76rem }
+  .when strong { font-size:1.18rem }
+}
+
+#accounts,#cards { grid-template-columns:minmax(0,1fr) }
+form { grid-template-columns:minmax(0,1fr) }

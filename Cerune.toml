@@ -1,0 +1,16 @@
+schema = 1
+
+[project]
+name = "cordette"
+default-target = "next"
+
+[sources]
+roots = ["src", "tests"]
+
+[targets.next]
+kind = "application"
+entry = "src/main.ceru"
+
+[targets.schedule-test]
+kind = "test"
+entry = "tests/schedule.ceru"

@@ -1,0 +1,25 @@
+import "schedule.ceru" as schedule;
+import "std:env" as env;
+import "std:num" as num;
+
+fn argument(index: i64) -> i64 {
+    env::Argument::Value { text: text } = env::arg(index) else {
+        return -1;
+    };
+    num::ParseI64::Value { value: n } = num::parse_i64(text) else {
+        return -1;
+    };
+    // The CLI accepts unsigned decimal digits, so even "-0" has an invalid sign.
+    if text[0] == 45u8 {
+        return -1;
+    }
+    return n;
+}
+
+fn main() -> void {
+    if env::arg_count() != 3 {
+        print(-2);
+        return;
+    }
+    print(schedule::next(argument(0), argument(1), argument(2)));
+}

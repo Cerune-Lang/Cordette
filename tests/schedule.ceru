@@ -1,0 +1,20 @@
+import "../src/schedule.ceru" as schedule;
+
+fn main() -> void {
+    // First midnight after the epoch, in Monday through Sunday bit order.
+    mut midnight: [i64; 7] = [0, 0, 0, 0, 0, 0, 0];
+    for (mut bit: i64 = 0; bit < 7; bit = bit + 1) {
+        midnight[bit] = schedule::next(0, 0, 1 << bit);
+    }
+    print(midnight);
+    print([schedule::next(0, 60, 0), schedule::next(61, 60, 0)]);
+    print([schedule::next(1440, 60, 127), schedule::next(1501, 60, 127)]);
+    print([schedule::next(0, 10140, 8), schedule::next(0, 10140, 1)]);
+
+    // The last day is a Thursday. Friday lies outside the supported dates.
+    print([schedule::next(68374078, 68374079, 8), schedule::next(68374078, 68374079, 16)]);
+    print(schedule::next(68374079, 0, 127));
+    print([schedule::next(-1, 0, 127), schedule::next(0, -1, 127)]);
+    print([schedule::next(68374080, 0, 0), schedule::next(0, 68374080, 0)]);
+    print([schedule::next(0, 0, -1), schedule::next(0, 0, 128)]);
+}

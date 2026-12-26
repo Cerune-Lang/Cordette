@@ -1,0 +1,324 @@
+'use strict';
+const $ = id => document.getElementById(id);
+let session = location.hash.slice(1);
+history.replaceState(null,'','/');
+try {
+  if (session) sessionStorage.setItem('session',session);
+  else session=sessionStorage.getItem('session');
+} catch {
+  // A browser blocking storage can still use the launch URL for this page.
+}
+let state, current, tab = 'plans', day = '', month, editing, mask, toast;
+const pending = new Set();
+let generation=0, resync=false, startingBot;
+const weekdays = [...'月火水木金土日'];
+const errors = {
+  'invalid-bot':'この Bot の登録は解除されました。一覧を確認してください。',
+  'stop-before-removal':'停止し、処理が終わってから登録解除してください。',
+  'invalid-key':'接続名は半角英大文字で始め、英大文字・数字・_ を使用してください。',
+  'invalid-guild':'サーバー ID を確認してください。','invalid-title':'予約名を入力してください。',
+  'invalid-date':'日時と繰り返しの指定を確認してください。','past':'次の投稿は未来の時刻に設定してください。',
+  'invalid-channel':'投稿できるチャンネルを選択してください。','invalid-role':'通知できるロールを選択してください。',
+  'invalid-content':'本文を確認してください。通知先は本文に書かずロールを選択します。',
+  'already-registered':'登録済みの組み合わせです。','token-unavailable':'端末側の接続名を確認してください。',
+  'invalid-token':'端末側の Bot 設定を確認してください。','identity-changed':'登録時と異なる Bot です。',
+  'invalid-session':'起動した端末に表示された URL から開き直してください。',
+  'unauthorized':'Bot の認証情報を確認してください。','forbidden':'Bot がサーバーに参加しているか、権限も確認してください。',
+  'rate-limited':'Discord の制限により待機中です。','stale':'予約に新しい変更があります。一覧から開き直してください。',
+  'scheduler-unavailable':'時刻を計算できません。Cerune の設定を確認してください。',
+  'busy':'処理中です。少し待ってからやり直してください。','network':'Discord に接続できませんでした。',
+  'interrupted':'送信中に終了しました。','timeout':'通信の時間上限に達しました。',
+  'channel-unavailable':'チャンネルまたは権限を確認してください。','role-unavailable':'ロールを確認してください。'
+};
+const errorText = code => errors[code] || '処理に失敗しました。接続と設定を確認してください。';
+const node = (tag,text,cls) => {
+  const n = document.createElement(tag);
+  if (text != null) n.textContent = text;
+  if (cls) n.className = cls;
+  return n;
+};
+const button = (text,click,cls) => {
+  const b = node('button',text,cls);
+  b.type = 'button';
+  b.onclick = click;
+  return b;
+};
+const iso = (epoch,offset=540) => new Date(epoch + offset*60000).toISOString().slice(0,16);
+const date = epoch => iso(epoch).slice(0,10);
+const stamp = epoch => iso(epoch).slice(5).replace('-', '/').replace('T',' ');
+const repeat = days => days === 0 ? '一度だけ' : days === 127 ? '毎日'
+  : '毎週 ' + weekdays.filter((_,i) => days & 1<<i).join('・');
+const bot = () => state.bots.find(b => b.id===current);
+function labelFor(items, item) {
+  const showId=!state.demo || items.some(other=>other.id!==item.id && other.name===item.name);
+  return showId ? item.name+' ('+item.id+')' : item.name;
+}
+function destination(items,id) {
+  const item=items.find(a=>a.id===id);
+  return item ? labelFor(items,item) : '要確認 ('+id+')';
+}
+const channel = id => destination(bot().channels,id);
+const account = b => state.demo ? b.guild.name+' · '+b.bot.name
+  : b.guild.name+' ('+b.guild.id+') · '+b.bot.name+' ('+b.bot.id+')';
+const stoppingBot = id => [...pending].some(p=>p.op==='stop' && p.bot===id);
+const list = () => state[tab==='plans' ? 'reminders' : 'history'].filter(r=>r.bot===current);
+function note(t) {
+  clearTimeout(toast);
+  $('notice').textContent = t;
+  toast = setTimeout(() => $('notice').textContent='',3500);
+}
+async function api(body) {
+  const res = await fetch(body ? '/api/manage' : '/api/state', {
+    method:body ? 'POST':'GET',mode:'same-origin',cache:'no-store',redirect:'error',
+    headers:{'X-Cordette-Session':session || '',...(body ? {'Content-Type':'application/json'} : {})},
+    body:body ? JSON.stringify(body) : undefined
+  });
+  const value = await res.json();
+  if (!res.ok) throw new Error(value.error);
+  return value;
+}
+async function change(body,msg,modal) {
+  if (pending.size && body.op!=='stop') return note(errors.busy);
+  if (body.op==='stop' && stoppingBot(body.bot)) return;
+  // A stop may overtake discovery. Only the latest response can update the
+  // display. Once both have finished, fetch what the scheduler actually kept.
+  if (pending.size) resync=true;
+  const ticket=++generation;
+  pending.add(body);
+  if (body.op==='start') startingBot=body.bot;
+  render();
+  const warning = modal?.querySelector('.warning');
+  if (warning) warning.textContent='';
+  try {
+    const updated=await api(body);
+    if (ticket!==generation) return;
+    state=updated;
+    if (body.op==='stop' && body.bot===startingBot) startingBot=undefined;
+    if (body.op==='register') current=state.bots.at(-1)?.id;
+    if (['save','register','forget'].includes(body.op)) { tab='plans'; day=''; }
+    modal?.close();
+    note(msg);
+  } catch (e) {
+    resync=true;
+    if (ticket!==generation) return;
+    if (modal?.open) warning.textContent=errorText(e.message);
+    else note(errorText(e.message));
+  } finally {
+    pending.delete(body);
+    if (body.op==='start') startingBot=undefined;
+    render();
+    if (!pending.size && resync) {
+      resync=false;
+      refresh();
+    }
+  }
+}
+
+function render() {
+  if ($('editor').open && !state.bots.some(b=>b.id===editing.bot)) {
+    $('editor').close();
+    note(errors['invalid-bot']);
+  }
+  if (!bot()) current = state.bots[0]?.id;
+  const b=bot();
+  const busy=pending.size>0;
+  const starting=!!b && startingBot===current;
+  const stopping=stoppingBot(current);
+  $('register').disabled=$('forget').disabled=$('refresh').disabled=busy;
+  document.querySelectorAll('dialog button[type="submit"]').forEach(el=>el.disabled=busy);
+  $('mode').textContent=state.demo ? 'デモ · 外部送信なし' : '実運用 · Discord に投稿';
+  $('fault').textContent=state.fault ? '予約処理が停止しました。端末の設定を確認してください。' : '';
+  $('accounts').replaceChildren(...state.bots.map(a=>{
+    const item=button('',()=>{ current=a.id; day=''; render(); },'account');
+    item.setAttribute('aria-pressed',a.id===current);
+    const label=node('span',a.bot.name);
+    label.append(node('small',a.guild.name));
+    item.append(node('span',[...a.bot.name][0],'avatar'),label);
+    return item;
+  }));
+  $('guild').textContent=b ? b.guild.name + '  /  ' + b.bot.name : 'セットアップ';
+  $('new').disabled=busy || !b?.channels.length;
+  $('forget').hidden=!b || b.active || b.sending;
+  $('toggle').hidden=$('refresh').hidden=!b;
+  $('toggle').disabled=stopping || (busy && !b?.active && !starting);
+  $('toggle').textContent=stopping ? '停止処理中…' : b?.active || starting ? 'Ⅱ  停止する':'▷  起動する';
+  $('status').textContent=stopping ? '停止処理中' : starting ? '起動確認中' :
+    b?.sending ? '処理中' : b?.active ? '● 稼働中':'停止中';
+  $('status').className=b?.active ? 'pill good':'pill';
+  $('status').hidden=!b;
+  $('bot').textContent=b ? b.bot.name : '最初の Bot を登録しましょう';
+  const next=state.reminders.find(r=>r.bot===current && r.due);
+  $('next').textContent= !b ? '接続名とサーバー ID を用意してください。' :
+    !b.channels.length ? '投稿先がありません。Bot の権限を確認して更新してください。' :
+    next ? '次の予約　'+stamp(next.due)+'　'+next.title : '次の予約はまだありません。';
+  $('plans').setAttribute('aria-pressed',tab==='plans');
+  $('log').setAttribute('aria-pressed',tab==='log');
+  $('plans').textContent='予約一覧　'+state.reminders.filter(r=>r.bot===current).length;
+  $('filter').replaceChildren();
+  if (day) $('filter').append(button(day+' のみ表示　×',()=>{day='';render();}));
+  const rows=list().filter(r=>!day || r.due && date(r.due)===day);
+  $('cards').replaceChildren(...(rows.length ? rows.map(card) :
+    [node('p',day ? 'この日の予定はありません。' : tab==='plans' ? 'ここに予約が表示されます。':'まだ送信履歴はありません。','empty')]));
+  drawCalendar();
+}
+
+function card(r) {
+  const box=node('article');
+  const when=node('div',null,'when');
+  const whenText=r.due ? stamp(r.due) : '';
+  when.append(node('small',whenText.slice(0,5)),node('strong',whenText.slice(6)||'終了'));
+  const detail=node('div');
+  detail.append(node('h3',r.title));
+  const meta=node('div',null,'meta');
+  if (tab==='plans') {
+    detail.append(node('p',r.content));
+    meta.append(node('span',repeat(r.days),'pill'),node('small','# '+channel(r.channelId)));
+    if (r.roleId) meta.append(node('small','@'+destination(bot().roles.filter(a=>a.mentionable),r.roleId)));
+    if (r.retryAt) meta.append(node('span','再試行待ち','pill caution'));
+    meta.append(button('編集',()=>openEditor(r)),button('削除',()=>{
+      if (confirm('「'+r.title+'」の予約を削除しますか？')) {
+        change({op:'delete',bot:current,id:r.id,revision:r.revision},'予約を削除しました');
+      }
+    }));
+    if (pending.size) meta.querySelectorAll('button').forEach(el=>el.disabled=true);
+  } else {
+    const labels={sent:'送信済み',demo:'デモ完了',expired:'期限切れ',waiting:'再試行待ち',failed:'送信失敗',uncertain:'結果不明',sending:'送信中'};
+    const ok=['sent','demo'].includes(r.status);
+    meta.append(node('span',labels[r.status],'pill '+(ok?'good':'caution')),
+      node('small','# '+channel(r.channelId)+' · 処理 '+stamp(r.at)));
+    if (r.reason) detail.append(node('p',errorText(r.reason)));
+    if (r.status==='uncertain') detail.append(node('p','再送前に Discord の投稿を確認してください。'));
+    if (r.status==='sent') detail.append(node('p','投稿 ID　'+r.message));
+  }
+  detail.append(meta);
+  box.append(when,detail);
+  return box;
+}
+
+function drawCalendar() {
+  if (!month) month=new Date(date(state.now).slice(0,7)+'-01T00:00:00Z');
+  $('month').textContent=month.getUTCFullYear()+'年 '+(month.getUTCMonth()+1)+'月';
+  const days=new Date(Date.UTC(month.getUTCFullYear(),month.getUTCMonth()+1,0)).getUTCDate();
+  const cells=weekdays.map(d=>node('small',d));
+  for(let i=0;i<(month.getUTCDay()+6)%7;i++) cells.push(node('span'));
+  const entries=list();
+  for(let i=1;i<=days;i++){
+    const key=month.toISOString().slice(0,8)+String(i).padStart(2,'0');
+    const count=entries.filter(r=>r.due && date(r.due)===key).length;
+    const cell=button(i,()=>{day=day===key?'':key;render();},count?'marked':'');
+    if (key===date(state.now)) cell.setAttribute('aria-current','date');
+    cell.setAttribute('aria-pressed',day===key);
+    cell.setAttribute('aria-label',key+' · '+count+' 件');
+    cells.push(cell);
+  }
+  $('grid').replaceChildren(...cells);
+  document.querySelector('.legend span').textContent=tab==='plans'?'● 各予約の次回分 · JST':'● 投稿予定日 · JST';
+}
+
+function setDays() {
+  $('week').hidden=$('repeat').value!=='custom';
+  $('week').replaceChildren(...weekdays.map((letter,i)=>{
+    const b=button(letter,()=>{mask ^= (1<<i);setDays();});
+    b.setAttribute('aria-pressed',!!(mask & 1<<i));
+    return b;
+  }));
+}
+
+function openEditor(r) {
+  const b=bot();
+  editing={bot:b.id, id:r?.id, revision:r?.revision};
+  $('form').reset();
+  $('editorTitle').textContent=r ? '予約を編集':'予約を作る';
+  const roles=b.roles.filter(a=>a.mentionable);
+  $('channel').replaceChildren(new Option('投稿先を選択',''),
+    ...b.channels.map(c=>new Option('# '+labelFor(b.channels,c),c.id)));
+  $('role').replaceChildren(new Option('通知なし',''),...roles.map(a=>new Option('@'+labelFor(roles,a),a.id)));
+  if (r) {
+    if (b.channels.some(c=>c.id===r.channelId)) $('channel').value=r.channelId;
+    else $('channel').options[0].text='再選択が必要 ('+r.channelId+')';
+    if (r.roleId && !roles.some(a=>a.id===r.roleId)) {
+      const missing=new Option('再選択が必要 ('+r.roleId+')',r.roleId);
+      missing.disabled=true;
+      $('role').append(missing);
+    }
+    $('role').value=r.roleId || '';
+    $('title').value=r.title;
+    $('content').value=r.content;
+    $('offset').value=r.offset;
+    $('repeat').value=r.days===0?'once':r.days===127?'daily':'custom';
+  }
+  $('time').value=r ? iso(r.start*60000,0) : day && day>date(state.now) ? day+'T09:00' : iso(state.now+30*60000);
+  function summary() {
+    const role=$('role').selectedOptions[0];
+    const invalid=!role || role.disabled;
+    $('role').setCustomValidity(invalid ? '通知するロールか「通知なし」を選び直してください。' : '');
+    const target=$('channel').selectedOptions[0]?.text;
+    $('summary').textContent=account(b)+'　'+(state.demo ? '外部送信なし'
+      : '起動中のみ、指定した投稿先に送信します。　'+target+' · '+(role?.text || '要確認'));
+  }
+  $('channel').onchange=$('role').onchange=summary;
+  summary();
+  mask=r?.days || 31;
+  setDays();
+  $('editor').querySelector('.warning').textContent='';
+  $('editor').showModal();
+}
+
+$('form').onsubmit=e=>{
+  e.preventDefault();
+  const days=({once:0,daily:127,custom:mask})[$('repeat').value];
+  if (!days && $('repeat').value==='custom') {
+    $('editor').querySelector('.warning').textContent='投稿する曜日を選択してください。';
+    return;
+  }
+  change({op:'save',...editing,days,
+    time:$('time').value,offset:Number($('offset').value),title:$('title').value,
+    content:$('content').value,channelId:$('channel').value,roleId:$('role').value
+  },'予約を保存しました',$('editor'));
+};
+$('repeat').onchange=setDays;
+$('new').onclick=()=>openEditor();
+$('register').onclick=()=>{
+  $('addForm').reset();
+  $('add').querySelector('.warning').textContent='';
+  $('add').showModal();
+};
+$('addForm').onsubmit=e=>{
+  e.preventDefault();
+  change({op:'register',key:$('key').value,guildId:$('guildId').value},'停止中の Bot を登録しました',$('add'));
+};
+document.querySelectorAll('.cancel').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$('toggle').onclick=()=>{
+  const active=bot().active || startingBot===current;
+  if (!active && !state.demo && !confirm(account(bot())+' に投稿します。直近5分以内の未送信の予約も対象です。起動しますか？')) return;
+  change({op:active?'stop':'start',bot:current},active?'次回以降の送信を停止しました':'予約の処理を開始しました');
+};
+$('forget').onclick=()=>{
+  if (confirm(account(bot())+' を登録解除し、端末に保存したこの登録の予約と履歴をすべて削除しますか？')) {
+    change({op:'forget',bot:current},'登録と端末上のデータを削除しました');
+  }
+};
+$('refresh').onclick=()=>change({op:'refresh',bot:current},'投稿先を更新しました');
+for (const name of ['plans','log']) $(name).onclick=()=>{tab=name;day='';render();};
+for (const [id,delta] of [['back',-1],['forward',1]]) $(id).onclick=()=>{
+  month.setUTCMonth(month.getUTCMonth()+delta); day=''; render();
+};
+$('today').onclick=()=>{month=null;day='';render();};
+async function refresh() {
+  if (pending.size) return;
+  const ticket=generation;
+  const previous=state;
+  try {
+    const updated=await api();
+    if (ticket!==generation || state!==previous) return;
+    const changed=!state || JSON.stringify({...state,now:0})!==JSON.stringify({...updated,now:0}) || date(state.now)!==date(updated.now);
+    state=updated;
+    if (!previous) document.querySelectorAll('.shell button').forEach(el=>el.disabled=false);
+    if (changed || $('fault').textContent) render();
+  } catch (e) {
+    if (ticket===generation && state===previous) $('fault').textContent=errorText(e.message);
+  }
+}
+document.querySelectorAll('.shell button').forEach(el=>el.disabled=true);
+refresh();
+setInterval(refresh,5000);

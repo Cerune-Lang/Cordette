@@ -1,0 +1,44 @@
+# Cordette
+
+[日本語](README.md) · [Operation and recovery](docs/operations.en.md) · [Schedule calculation](src/schedule.ceru)
+
+Manage Discord reminders from a browser on your computer. Register several bots and servers, choose a channel, and schedule a single post or a recurring one. Cerune computes the next occurrence. The local process handles delivery while it is running, even after you close the browser.
+
+![Reminder list and calendar with fictional servers in the Japanese interface](docs/images/reminders.png)
+
+## Try the demo
+
+Install [Node.js 24 or later](https://nodejs.org/) and [Cerune 0.12.0](https://github.com/Cerune-Lang/Cerune/releases/tag/v0.12.0). Put `cerune` on PATH or set `CERUNE_BIN` to the absolute path of the executable. The application uses built-in Node modules.
+
+```sh
+git clone https://github.com/Cerune-Lang/Cordette.git
+cd Cordette
+npm start
+```
+
+Open the private URL shown in your terminal. The first simulated reminder fires in about two minutes. The demo runs offline and discards its data on exit. The interface is in Japanese.
+
+| Task | Controls |
+| --- | --- |
+| Post every week | Select a bot, open [予約を作る](docs/images/editor.png), enter the channel, message and start time, then choose 曜日を選択 for weekdays. |
+| Notify a group | Optionally select one mentionable role under 通知するロール. Notifications default to off. |
+| Review dates | Click a calendar date to filter the list. The calendar shows the next occurrence of each reminder in Japan time. Input supports JST and UTC. |
+| Review delivery | Edit or delete a reminder under 予約一覧. Open 送信履歴 to check success, failure, rate-limit delays and uncertain outcomes. |
+
+## Use your own server
+
+Run `npm run check-bot` for a [read-only access check](docs/operations.en.md#check-access-before-posting).
+
+Agree on channels, recipients and frequency with the server administrators. Follow the [setup instructions](docs/operations.en.md). Live posting requires both `npm run live` and explicitly starting the bot in the interface. The address contains a management key for this session. Keep the terminal and address bar out of shared screenshots.
+
+## Development
+
+```sh
+cerune project check --manifest Cerune.toml --allow-read . --sources
+cerune project test --manifest Cerune.toml --tests Cerune.test.toml --allow-read .
+node --test
+```
+
+[Calendar tests](Cerune.test.toml) run on HIR, MIR, SSA and the VM. [Local HTTP](test/http.test.mjs), [permissions and rate limits](test/discord.test.mjs) and [recovery](test/runtime.test.mjs) use test responses and temporary data.
+
+This first version focuses on reminders. See the [development plan](docs/operations.en.md#future-work) for commands, modules and workflows.

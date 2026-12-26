@@ -1,0 +1,39 @@
+const LAST_MINUTE: i64 = 68374079;
+const DAY: i64 = 1440;
+
+// Times are local minutes since 1970-01-01. A zero mask means one occurrence.
+pub fn next(after: i64, start: i64, days_mask: i64) -> i64 {
+    if after < 0 || after > LAST_MINUTE || start < 0 || start > LAST_MINUTE {
+        return -2;
+    }
+    if days_mask < 0 || days_mask > 127 {
+        return -2;
+    }
+    if days_mask == 0 {
+        if start > after {
+            return start;
+        }
+        return -1;
+    }
+
+    mut candidate: i64 = start;
+    if start <= after {
+        candidate = (after / DAY) * DAY + start % DAY;
+        if candidate <= after {
+            candidate = candidate + DAY;
+        }
+    }
+
+    // Day zero was a Thursday, three days after Monday (bit zero).
+    for (mut i: i64 = 0; i < 7; i = i + 1) {
+        if candidate > LAST_MINUTE {
+            return -1;
+        }
+        weekday: i64 = (candidate / DAY + 3) % 7;
+        if (days_mask & (1 << weekday)) != 0 {
+            return candidate;
+        }
+        candidate = candidate + DAY;
+    }
+    return -1;
+}

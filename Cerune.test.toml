@@ -1,0 +1,98 @@
+schema = 1
+
+[tests.schedule]
+target = "schedule-test"
+routes = ["hir", "mir", "ssa", "vm"]
+[tests.schedule.expect]
+termination = "normal"
+stdout = """
+[5760, 7200, 8640, 10080, 1440, 2880, 4320]
+[60, -1]
+[1500, 2940]
+[10140, 15900]
+[68374079, -1]
+-1
+[-2, -2]
+[-2, -2]
+[-2, -2]
+"""
+
+[tests.one-shot-due]
+target = "next"
+routes = ["hir", "mir", "ssa", "vm"]
+args = ["59", "60", "0"]
+[tests.one-shot-due.expect]
+termination = "normal"
+stdout = "60\n"
+
+[tests.one-shot-expired]
+target = "next"
+routes = ["hir", "mir", "ssa", "vm"]
+args = ["60", "60", "0"]
+[tests.one-shot-expired.expect]
+termination = "normal"
+stdout = "-1\n"
+
+[tests.same-weekday-next-week]
+target = "next"
+routes = ["hir", "mir", "ssa", "vm"]
+args = ["60", "60", "8"]
+[tests.same-weekday-next-week.expect]
+termination = "normal"
+stdout = "10140\n"
+
+[tests.sunday-to-monday]
+target = "next"
+routes = ["hir", "mir", "ssa", "vm"]
+args = ["4380", "60", "65"]
+[tests.sunday-to-monday.expect]
+termination = "normal"
+stdout = "5820\n"
+
+[tests.daily-midnight]
+target = "next"
+routes = ["hir", "mir", "ssa", "vm"]
+args = ["1439", "0", "127"]
+[tests.daily-midnight.expect]
+termination = "normal"
+stdout = "1440\n"
+
+[tests.missing-mask]
+target = "next"
+routes = ["hir", "mir", "ssa", "vm"]
+args = ["0", "0"]
+[tests.missing-mask.expect]
+termination = "normal"
+stdout = "-2\n"
+
+[tests.extra-argument]
+target = "next"
+routes = ["hir", "mir", "ssa", "vm"]
+args = ["0", "0", "127", "1"]
+[tests.extra-argument.expect]
+termination = "normal"
+stdout = "-2\n"
+
+[tests.invalid-decimal]
+target = "next"
+routes = ["hir", "mir", "ssa", "vm"]
+args = ["0", "09:30", "127"]
+[tests.invalid-decimal.expect]
+termination = "normal"
+stdout = "-2\n"
+
+[tests.negative-zero]
+target = "next"
+routes = ["hir", "mir", "ssa", "vm"]
+args = ["-0", "60", "0"]
+[tests.negative-zero.expect]
+termination = "normal"
+stdout = "-2\n"
+
+[tests.integer-overflow]
+target = "next"
+routes = ["hir", "mir", "ssa", "vm"]
+args = ["0", "9223372036854775808", "0"]
+[tests.integer-overflow.expect]
+termination = "normal"
+stdout = "-2\n"

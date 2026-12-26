@@ -1,0 +1,14 @@
+{
+  "name": "cordette",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "start": "node server.mjs --demo",
+    "live": "node server.mjs --live",
+    "check-bot": "node check-bot.mjs",
+    "test": "node --test"
+  }
+}

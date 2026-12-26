@@ -1,0 +1,12 @@
+node_modules/
+target/
+coverage/
+*.db*
+*.sqlite*
+*.log
+.env*
+*.local
+*.pem
+*.key
+*.record.json
+.DS_Store
