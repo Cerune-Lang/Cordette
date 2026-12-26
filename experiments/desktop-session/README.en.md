@@ -24,6 +24,6 @@ After the usual distribution checks, the test starts the demo twice per route. L
 | The driver requests a restart | The app closes stdin and collects exit code 0 and the output. The next server rejects the old key |
 | The driver closes its input | The app finishes collecting the second server |
 
-[The project permits](Cerune.permissions.toml) a single target named `demo`. The driver registers the extracted Node.js executable and passes only Windows system directory variables. The address contains an ephemeral key. Use the command above so the driver keeps it on private pipes. Logs show only the route and check results.
+[The project permits](Cerune.permissions.toml) a single target named `demo`. The driver registers the extracted Node.js executable and passes only Windows system directory variables. The address contains an ephemeral key. Use the command above so the driver keeps it on private pipes. Logs show only the route and check results. The test stops before launch if `NODE_DEBUG` or `NODE_DEBUG_NATIVE` is set because Node.js debugging can expose traffic.
 
 Each server has a 30-second lifetime limit. Long-running operation, live credentials and the window remain with the release app. The kit uses Cerune 0.12.0 for scheduling. The development compiler runs this experiment.

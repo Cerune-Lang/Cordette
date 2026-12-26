@@ -1,7 +1,7 @@
 // Run with the extracted kit's own Node and Cerune, without live credentials.
 import { spawn } from 'node:child_process';
 import { mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
-import { get } from 'node:http';
+import { request } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -29,16 +29,22 @@ async function session(stdout, signal) {
 }
 
 // One direct request per check. node:http does not follow redirects.
-function read(port, path, signal, key) {
+function localRequest(port, path, signal, key, data) {
   const headers = key ? { 'X-Cordette-Session': key } : {};
+  const method = data ? 'POST' : 'GET';
+  if (data) {
+    headers.Origin = 'http://127.0.0.1:' + port;
+    headers['Content-Type'] = 'application/json';
+    headers['Content-Length'] = Buffer.byteLength(data);
+  }
   return new Promise((accept, reject) => {
-    get({ hostname: '127.0.0.1', port, path, headers, agent: false, signal }, res => {
+    request({ hostname: '127.0.0.1', port, path, method, headers, agent: false, signal }, res => {
       let body = '';
       res.setEncoding('utf8');
       res.on('data', chunk => { body += chunk; });
       res.once('error', reject);
       res.once('end', () => accept({ status: res.statusCode, body }));
-    }).once('error', reject);
+    }).once('error', reject).end(data);
   });
 }
 
@@ -72,9 +78,11 @@ async function verifySessions(root, home, compiler) {
     let diagnostics = false;
     child.stderr.on('data', () => { diagnostics = true; });
     child.stdin.on('error', () => { diagnostics = true; });
-    const signal = AbortSignal.timeout(75000);
-    const force = () => child.kill();
-    signal.addEventListener('abort', force, { once: true });
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(75000)]);
+    const interrupt = () => controller.abort();
+    process.on('SIGINT', interrupt);
+    process.on('SIGTERM', interrupt);
     const lines = createInterface({ input: child.stdout, signal })[Symbol.asyncIterator]();
     try {
       child.stdin.write('demo-test\n');
@@ -84,9 +92,9 @@ async function verifySessions(root, home, compiler) {
         const { port, key } = parseAddress((await lines.next()).value);
         stage = 'session authorization ' + route;
         check(key !== previous);
-        check((await read(port, '/api/state', signal)).status === 403);
-        if (previous) check((await read(port, '/api/state', signal, previous)).status === 403);
-        const response = await read(port, '/api/state', signal, key);
+        check((await localRequest(port, '/api/state', signal)).status === 403);
+        if (previous) check((await localRequest(port, '/api/state', signal, previous)).status === 403);
+        const response = await localRequest(port, '/api/state', signal, key);
         check(response.status === 200);
         const state = JSON.parse(response.body);
         check(state.demo && state.fault === null && state.reminders.length === 4);
@@ -100,11 +108,12 @@ async function verifySessions(root, home, compiler) {
       check(await done === 0 && !diagnostics && !signal.aborted);
       console.log('Verified demo restart and shutdown via ' + route + '.');
     } finally {
-      child.stdin.end();
-      const kill = setTimeout(force, 5000);
+      if (!child.stdin.writableEnded) child.stdin.end();
+      const kill = setTimeout(() => child.kill(), 5000);
       await done;
       clearTimeout(kill);
-      signal.removeEventListener('abort', force);
+      process.off('SIGINT', interrupt);
+      process.off('SIGTERM', interrupt);
     }
   }
 }
@@ -134,9 +143,9 @@ async function verify(root, home, compiler) {
   try {
     const { port, key } = await session(child.stdout, signal);
     stage = 'unauthenticated request';
-    check((await read(port, '/api/state', signal)).status === 403);
+    check((await localRequest(port, '/api/state', signal)).status === 403);
     stage = 'demo fixtures';
-    const result = await read(port, '/api/state', signal, key);
+    const result = await localRequest(port, '/api/state', signal, key);
     check(result.status === 200);
     const state = JSON.parse(result.body);
     check(state.demo === true && state.fault === null);
@@ -146,17 +155,14 @@ async function verify(root, home, compiler) {
 
     stage = 'static assets';
     for (const file of ['index.html', 'style.css', 'app.js']) {
-      const asset = await read(port, file === 'index.html' ? '/' : '/' + file, signal);
+      const asset = await localRequest(port, file === 'index.html' ? '/' : '/' + file, signal);
       check(asset.status === 200 && asset.body.length > 0);
       check(asset.body === await readFile(join(root, 'public', file), 'utf8'));
     }
     const sent = JSON.stringify({op:'stop',bot:1});
-    const change = await fetch('http://127.0.0.1:' + port + '/api/manage', {
-      method:'POST', signal, redirect:'error', body:sent,
-      headers:{Origin:'http://127.0.0.1:' + port,'Content-Type':'application/json','X-Cordette-Session':key}
-    });
-    const after = await change.json();
-    check(change.ok && after.demo && !after.bots[0].active && after.version?.startsWith('v'));
+    const change = await localRequest(port, '/api/manage', signal, key, sent);
+    const after = JSON.parse(change.body);
+    check(change.status === 200 && after.demo && !after.bots[0].active && after.version?.startsWith('v'));
     check(child.exitCode === null && child.signalCode === null && !signal.aborted);
   } finally {
     clearTimeout(deadline);
@@ -184,7 +190,7 @@ async function verify(root, home, compiler) {
         if (command === 'DEMO') {
           const signal = AbortSignal.timeout(9_000);
           const {port, key} = await session(worker.stdout, signal);
-          const reply = await read(port, '/api/state', signal, key);
+          const reply = await localRequest(port, '/api/state', signal, key);
           check(reply.status === 200 && JSON.parse(reply.body).demo === true);
           worker.stdin.end();
         }
@@ -207,6 +213,10 @@ async function verify(root, home, compiler) {
 }
 
 try {
+  // Node stream and HTTP debugging can log fragments or session headers.
+  stage = 'Node debug settings';
+  check(!process.env.NODE_DEBUG && !process.env.NODE_DEBUG_NATIVE);
+  stage = 'arguments';
   const probe = process.argv.length === 5 && process.argv[3] === '--session' && process.argv[4];
   check((process.argv.length === 3 || probe) && process.argv[2].length > 0);
   const home = await mkdtemp(join(tmpdir(), 'cordette-smoke-'));

@@ -39,17 +39,17 @@ fn serve(restart: bool) -> bool {
     opt::Option::<string>::Some { value: url } = text::slice(address, 0, end) else { return false; };
     print(url);
     flush();
+    // Even an early EOF needs an orderly shutdown of the running demo.
+    mut expected: bool = false;
     match io::read_line(16) {
-        io::ReadLine::Line { text: command } => {
-            if !restart || command != "restart\n" { return false; }
-        },
-        io::ReadLine::End {} => { if restart { return false; } },
+        io::ReadLine::Line { text: command } => { expected = restart && command == "restart\n"; },
+        io::ReadLine::End {} => { expected = !restart; },
     }
     closed: = session::close_stdin(ticket.id);
     if (closed != task::State::Pending {} && closed != task::State::Ready {}) { return false; }
     if (jobs::wait(ticket.id) != task::State::Ready {}) { return false; }
     task::Poll::<process::Outcome>::Ready { value: out } = jobs::poll(ticket.id) else { return false; };
-    return acknowledged(out, line.bytes);
+    return acknowledged(out, line.bytes) && expected;
 }
 
 fn main() -> void {
