@@ -161,6 +161,73 @@ test('if a bot identity changes, stop delivery and require the original bot on r
   assert.equal(runtime.state().bots[0].bot.id, '101');
 });
 
+test('shutdown waits for the receipt, blocks new starts and leaves the next bot untouched', async t => {
+  const {runtime,send,clock} = await fixture(t);
+  await runtime.manage({op:'register',key:'B',guildId:'12'});
+  for (const bot of [1,2]) {
+    await runtime.manage({...save,bot});
+    await runtime.manage({...start,bot});
+  }
+  clock.now = due;
+  clock.answer = null;
+  const began = Promise.withResolvers();
+  const receipt = Promise.withResolvers();
+  send.mock.mockImplementationOnce(() => {
+    began.resolve();
+    return receipt.promise;
+  });
+  const tick = runtime.tick();
+  await began.promise;
+  let finished = false;
+  const drain = runtime.shutdown().then(() => { finished = true; });
+  await assert.rejects(runtime.manage(start),{publicCode:'stopped'});
+  assert.equal(finished,false);
+  receipt.resolve({id:'901'});
+  await Promise.all([tick,drain]);
+  await runtime.tick();
+  assert.equal(send.mock.callCount(),1);
+  const state = runtime.state();
+  assert.equal(state.bots.some(b => b.active || b.sending),false);
+  assert.equal(state.history[0].status,'sent');
+  assert.equal(state.history[0].message,'901');
+  assert.equal(state.reminders.find(r => r.bot === 2).due,due);
+});
+
+test('a restart cannot reactivate the old schedule calculation', async t => {
+  const {runtime,send,next} = await ready(t);
+  const pending = Promise.withResolvers();
+  next.mock.mockImplementationOnce(() => pending.promise);
+  const tick = runtime.tick();
+  await runtime.manage(stop);
+  await runtime.manage(start);
+  pending.resolve(null);
+  await tick;
+  assert.equal(send.mock.callCount(),0);
+  assert.equal(runtime.state().reminders[0].due,due);
+  await runtime.tick();
+  assert.equal(send.mock.callCount(),1);
+});
+
+test('cancelling before POST keeps the reminder eligible with its original nonce', async t => {
+  const {runtime,send} = await ready(t);
+  const began = Promise.withResolvers();
+  send.mock.mockImplementationOnce(async (_token,_message,signal) => {
+    began.resolve();
+    await new Promise(resolve => signal.addEventListener('abort',resolve,{once:true}));
+    throw Object.assign(new Error('stopped'),{code:'stopped'});
+  });
+  const tick = runtime.tick();
+  await began.promise;
+  await runtime.manage(stop);
+  await tick;
+  assert.equal(runtime.state().history[0].status,'cancelled');
+  await runtime.manage(start);
+  await runtime.tick();
+  assert.equal(send.mock.callCount(),2);
+  assert.equal(send.mock.calls[0].arguments[1].nonce,send.mock.calls[1].arguments[1].nonce);
+  assert.equal(runtime.state().history[0].status,'sent');
+});
+
 test('stop takes precedence over a pending start or schedule calculation', async t => {
   const { runtime, discover, send, next, clock } = await fixture(t);
   await runtime.manage(save);

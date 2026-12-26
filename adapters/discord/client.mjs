@@ -243,7 +243,7 @@ export class DiscordClient {
     };
   }
 
-  async send(token, { botId, guildId, channelId, content, roleId, nonce } = {}) {
+  async send(token, { botId, guildId, channelId, content, roleId, nonce } = {}, signal) {
     requireValue(snowflake(guildId), 'invalid-guild');
     if (botId !== undefined) requireValue(snowflake(botId), 'identity-changed');
     requireValue(snowflake(channelId), 'invalid-channel');
@@ -256,11 +256,14 @@ export class DiscordClient {
     requireValue(text.length <= 2000, 'invalid-content');
 
     requireValue(await permitsContent(this.#evaluate, content, notify ? roleId.length : 0), 'invalid-content');
+    if (signal?.aborted) throw failure('stopped');
     this.#limits.check(MESSAGES, channelId);
     const { bot, channels, roles } = await this.discover(token, guildId);
     if (botId !== undefined) requireValue(bot.id === botId, 'identity-changed');
     requireValue(channels.some(channel => channel.id === channelId), 'channel-unavailable');
     if (notify) requireValue(roles.some(role => role.id === roleId && role.mentionable), 'role-unavailable');
+    // Once the POST starts, keep waiting for the receipt even if the user stops.
+    if (signal?.aborted) throw failure('stopped');
     const message = await this.#request(token, MESSAGES, channelId, '/channels/' + channelId + '/messages', {
       content: text,
       allowed_mentions: notify ? { parse: [], roles: [roleId] } : { parse: [] },

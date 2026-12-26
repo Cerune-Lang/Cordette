@@ -45,11 +45,12 @@ The console listens on `127.0.0.1`, port 47821 in live mode. Anyone who can reac
 
 ## Delivery and recovery
 
-The [scheduler](../lib/runtime.mjs) checks the oldest eligible reminder per running registration about every five seconds. Stopping allows an in-flight request to finish. While the computer sleeps or the process is closed, processing pauses. All registrations start stopped on restart.
+The [scheduler](../lib/runtime.mjs) checks the oldest eligible reminder per running registration about every five seconds. Stopping or pressing Ctrl+C blocks new posts and waits for the result of any post already sent. While the computer sleeps or the process is closed, processing pauses. All registrations start stopped on restart.
 
 | History | Interpretation and action |
 | --- | --- |
 | 送信済み | Discord returned a message ID. Check it in the history. |
+| 送信前に停止 | Stopped during preflight. The occurrence remains eligible on restart until it expires. |
 | 再試行待ち | Wait for the [rate limit](https://docs.discord.com/developers/topics/rate-limits) and retry with the same nonce. |
 | 期限切れ | A delay of five minutes or more skips the missed post and computes the next date. |
 | 結果不明 | Power loss, a timeout or another failure left delivery uncertain. Check the channel before scheduling a replacement. |

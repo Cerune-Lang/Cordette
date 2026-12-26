@@ -47,10 +47,13 @@ async function main() {
   console.log('Open this private address in your own browser. Keep the link secret.');
   console.log(url);
   const timer = setInterval(() => runtime.tick(), 5000);
-  const stop = () => {
+  let stopping = false;
+  const stop = async () => {
+    if (stopping) return;
+    stopping = true;
     clearInterval(timer);
-    server.close();
-    // Node waits for pending requests. Abrupt exits are recovered from the journal.
+    await runtime.shutdown();
+    server.close(() => runtime.close());
   };
   process.once('SIGINT',stop);
   process.once('SIGTERM',stop);
