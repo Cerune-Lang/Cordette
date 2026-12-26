@@ -6,6 +6,33 @@ fn check(text: string, expected: bool) -> void {
     }
 }
 
+fn copies(value: string, count: i64) -> string {
+    mut result: string = "";
+    for (mut i: i64 = 0; i < count; i = i + 1) {
+        result = concat(result, value);
+    }
+    return result;
+}
+
+fn check_limits() -> void {
+    print([messages::fits_units(0, 0), messages::fits_units(1, 0), messages::fits_units(2000, 0), messages::fits_units(2001, 0)]);
+    print([messages::fits_units(1994, 1), messages::fits_units(1995, 1), messages::fits_units(1975, 20), messages::fits_units(1976, 20)]);
+    maximum: i64 = 9223372036854775807;
+    minimum: i64 = -maximum - 1;
+    print([messages::fits_units(minimum, 1), messages::fits_units(maximum, 20), messages::fits_units(1, minimum), messages::fits_units(1, maximum)]);
+    print([messages::fits_units(1, -1), messages::fits_units(1, 21), messages::fits_content("", 0), messages::fits_content(" @here ", 0)]);
+
+    // 1,998 Japanese characters leave room for one supplementary scalar
+    // or two BMP scalars. The decomposed spelling keeps both code units.
+    base: = copies(copies("桜", 100), 19);
+    almost: = concat(base, copies("あ", 98));
+    print([messages::fits_content(concat(almost, "🌠"), 0), messages::fits_content(concat(almost, "🌠!"), 0)]);
+    print([messages::fits_content(concat(almost, "が！"), 0), messages::fits_content(concat(almost, "か\u{3099}！"), 0)]);
+
+    role: = concat(base, copies("a", 75));
+    print([messages::fits_content(role, 20), messages::fits_content(concat(role, "b"), 20)]);
+}
+
 fn main() -> void {
     check("", false);
     check("あしたの朝、集合です🌠", false);
@@ -41,4 +68,5 @@ fn main() -> void {
     check("<@2 <@2 @her @her", false);
 
     print([messages::can_notify(false, false), messages::can_notify(false, true), messages::can_notify(true, false), messages::can_notify(true, true)]);
+    check_limits();
 }

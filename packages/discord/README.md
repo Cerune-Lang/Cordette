@@ -16,10 +16,11 @@ fn main() -> void {
     print(p::can_post(0, member, same, same, mute));
     print(msg::has_mention("Hello!"));
     print(msg::can_notify(false, true));
+    print(msg::fits_content("Hello! 🌙", 20));
 }
 ```
 
-この例では通常のチャンネルには投稿でき、メンバー個人が投稿を禁止された場合は投稿できません。本文中にメンションはなく、選択した通常ロールは通知可能です。出力は順に `true`、`false`、`false`、`true` です。
+この例では通常のチャンネルには投稿でき、メンバー個人が投稿を禁止された場合は投稿できません。本文中にメンションはなく、選択した通常ロールは通知可能です。最後の行は20桁の ID のロールに通知する場合の長さを調べます。出力は順に `true`、`false`、`false`、`true`、`true` です。
 
 ## 自分のアプリから呼ぶ
 
@@ -51,6 +52,10 @@ cerune project pack --manifest Cerune.toml --allow-read . -o discord.cerupkg
 | `permissions::can_post` | チャンネルの種類、メンバー、上書き3件を受け取る。テキスト（0）とアナウンス（5）が対象。参加確認中やタイムアウト中は `restricted` を指定。所有者と管理者の扱いを含めて判定する |
 | [`messages::has_mention`](src/messages.ceru) | `@everyone`、`@here`、ユーザーやロールへのメンションを含むと `true`。通知の誤送信を防ぐため、大小文字の違いや後ろに文字が続く場合も検出する |
 | `messages::can_notify` | 全員のロールか、通知可能かを渡す。通常の通知可能なロールだけが `true` |
+| `messages::fits_content(text, role_digits)` | 本文の長さを調べる。通知なしは 0、通知する場合はロール ID の桁数（1〜20）を渡す |
+| `messages::fits_units(units, role_digits)` | UTF-16 で数えた本文の長さとロール ID の桁数だけで同じ判定をする |
+
+[Discord の投稿上限は 2,000 文字](https://docs.discord.com/developers/resources/message#create-message)です。ライブラリは入力欄と同じ UTF-16 単位で数え、`桜` は 1、`🌙` は 2 と数えます。通知する場合、先頭に付ける `<@&ID> ` に ID の桁数と記号・空白の 5 単位を使います。20桁なら本文に使えるのは 1〜1,975 単位です。空白だけの本文、メンションの有無、ロールの権限はそれぞれ確認してください。
 
 基本権限は全員ロールと所属ロールの権限をビット OR で集めます。チャンネルの上書きは `Overwrite` の `allow` と `deny` に入れます。複数の所属ロールがある場合、許可同士・拒否同士をそれぞれ OR してから渡します。全員と本人の上書きは個別に渡します。[Discord の権限計算](https://docs.discord.com/developers/topics/permissions)のうち、この用途で扱うのは64ビットまでです。
 

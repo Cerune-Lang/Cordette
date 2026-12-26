@@ -43,7 +43,7 @@ SQLite records the next date and the attempt in one transaction before the POST.
 
 ### Data used before posting
 
-The [runner](../lib/cerune.mjs) passes channel types, permission masks and status flags to the [Cerune app](../src/discord.ceru) in one batch on standard input. For messages containing `@`, digits become `0` and characters outside the mention syntax become `.`. Credentials and the storage key stay with the parent.
+The [runner](../lib/cerune.mjs) passes channel types, permission masks and status flags to the [Cerune app](../src/discord.ceru) in one batch on standard input. When you save a reminder and again before delivery, the length check receives two counts, the UTF-16 length of the body and the number of digits in the selected role ID. The editor limits the body to 1,950 units to leave room for the role. The adapter also checks the final 2,000-unit limit before contacting Discord. For messages containing `@`, digits become `0` and characters outside the mention syntax become `.`. Credentials and the storage key stay with the parent.
 
 The adapter checks the number and values of replies, the end marker and successful process exit before posting. If evaluation fails, verify the dependency with `cerune project lock --manifest Cerune.toml --allow-read . --check`. Route comparisons use synthetic data and exercise only the decisions.
 

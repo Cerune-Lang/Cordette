@@ -33,7 +33,7 @@ npm start
 
 ## Cerune で Discord の投稿先を判定する
 
-[Discord ライブラリ](packages/discord/README.md)は、ほかの Cerune アプリからも使えます。投稿権限の計算とメンションの検査は、Bot の登録前でも[使用例](examples/consumer.ceru)で試せます。
+[Discord ライブラリ](packages/discord/README.md)は、ほかの Cerune アプリからも使えます。投稿権限、メンション、通知を含めた本文の長さは、Bot の登録前でも[使用例](examples/consumer.ceru)で試せます。
 
 | 読みたい処理 | ファイル |
 | --- | --- |

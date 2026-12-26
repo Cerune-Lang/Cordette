@@ -51,3 +51,34 @@ pub fn has_mention(text: string) -> bool {
 pub fn can_notify(everyone: bool, mentionable: bool) -> bool {
     return !everyone && mentionable;
 }
+
+// Match the host's UTF-16 length. A role prefix "<@&ID> " adds five
+// punctuation and space characters plus the decimal digits of the ID.
+pub fn fits_units(units: i64, role_digits: i64) -> bool {
+    if units < 1 || role_digits < 0 || role_digits > 20 {
+        return false;
+    }
+    if role_digits == 0 {
+        return units <= 2000;
+    }
+    return units <= 2000 - 5 - role_digits;
+}
+
+pub fn fits_content(text: string, role_digits: i64) -> bool {
+    size: i64 = byte_len(text);
+    mut units: i64 = 0;
+    for (mut i: i64 = 0; i < size; i = i + 1) {
+        // Count each UTF-8 scalar at its first byte. A four-byte scalar
+        // occupies a pair of UTF-16 code units.
+        b: u8 = text[i];
+        if b >= 240u8 {
+            units = units + 2;
+        } else if b < 128u8 || b >= 192u8 {
+            units = units + 1;
+        }
+        if units > 2000 {
+            return false;
+        }
+    }
+    return fits_units(units, role_digits);
+}

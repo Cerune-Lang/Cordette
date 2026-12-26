@@ -120,3 +120,19 @@ stdin = "R 01\n"
 [tests.discord-truncated.expect]
 termination = "normal"
 stdout = "true\n"
+
+[tests.discord-lengths]
+target = "discord"
+routes = ["hir", "mir", "ssa", "vm"]
+stdin = "L 0 0\nL 2000 0\nL 2001 0\nL 1975 20\nL 1976 20\nL 1 21\nL 9223372036854775808 0\nend\n"
+[tests.discord-lengths.expect]
+termination = "normal"
+stdout = "false\ntrue\nfalse\ntrue\nfalse\nfalse\nfalse\nend\n"
+
+[tests.discord-invalid-length]
+target = "discord"
+routes = ["hir", "mir", "ssa", "vm"]
+stdin = "L 20 -1\nend\n"
+[tests.discord-invalid-length.expect]
+termination = "normal"
+stdout = ""

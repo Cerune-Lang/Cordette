@@ -16,10 +16,11 @@ fn main() -> void {
     print(p::can_post(0, member, same, same, mute));
     print(msg::has_mention("Hello!"));
     print(msg::can_notify(false, true));
+    print(msg::fits_content("Hello! 🌙", 20));
 }
 ```
 
-The member can post until a personal overwrite removes Send Messages. The text contains no mention. The selected ordinary role accepts notifications. The output is `true`, `false`, `false`, `true`.
+The member can post until a personal overwrite removes Send Messages. The text contains no mention. The selected ordinary role accepts notifications. The last check reserves space for one role with a 20-digit ID. The output is `true`, `false`, `false`, `true`, `true`.
 
 ## Import the package
 
@@ -51,6 +52,10 @@ Put the file beside the consumer's manifest, change `path` to `"discord.cerupkg"
 | `permissions::can_post` | Pass the channel type, member and three overwrites. Checks text (0) and announcement (5) channels, including owner and administrator rules. Set `restricted` for pending or timed-out members. |
 | [`messages::has_mention`](src/messages.ceru) | Detects broadcast, user and role mentions. Conservatively flags `@everyone` and `@here` with different capitalization or trailing text. |
 | `messages::can_notify` | Pass the everyone flag and the mentionable flag. Only an ordinary mentionable role returns true. |
+| `messages::fits_content(text, role_digits)` | Checks the message length with room for an optional role mention. Pass 0 for no role and 1–20 for the number of digits in the ID. |
+| `messages::fits_units(units, role_digits)` | Accepts the length in UTF-16 units so a caller can keep the original text and ID private. |
+
+[Discord accepts up to 2,000 characters](https://docs.discord.com/developers/resources/message#create-message). The library counts UTF-16 units to match the editor. `桜` counts as one and `🌙` as two. A prefix of `<@&ID> ` uses five units plus the digits. For 20 digits the body can occupy 1 to 1,975 units. Check blank text, mention syntax and role permissions separately.
 
 Compute the base using bitwise OR across the everyone role and assigned roles. For channel overwrites, combine assigned role allows with OR and do the same for denies. Pass those masks in an `Overwrite`. Supply the everyone and personal overwrites individually. This package represents up to 64 bits of [Discord permissions](https://docs.discord.com/developers/topics/permissions).
 

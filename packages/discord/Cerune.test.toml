@@ -17,4 +17,13 @@ target = "check-messages"
 routes = ["hir", "mir", "ssa", "vm"]
 [tests.mentions.expect]
 termination = "normal"
-stdout = "[false, true, false, false]\n"
+stdout = """
+[false, true, false, false]
+[false, true, true, false]
+[true, false, true, false]
+[false, false, false, false]
+[false, false, false, true]
+[true, false]
+[true, false]
+[true, false]
+"""
