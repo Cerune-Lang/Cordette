@@ -56,6 +56,8 @@ Launch at sign-in is available in the Windows MSI and Ubuntu deb installations. 
 
 To enable **bot resumption**, open your reminders in **Bot を管理**. For example, suppose you registered the same bot on a book club server and a study group server. Start it only on the book club server, enable resumption and save. If you exit now, only the book club registration will resume at the next normal launch. Choose **停止する** before exit to leave a registration stopped. Turning off resumption keeps currently running bots active.
 
+At startup, a registration shows **再開待ち** while queued and **再開確認中** while Cordette checks it with Discord. Select either registration and choose **停止する** to cancel its restart. The bot stays stopped even if Discord later confirms its permissions.
+
 At startup, Cordette uses the saved key and tokens and checks the bot ID, server ID and posting permissions with Discord. Review scheduled dates in advance because posting can begin before you open the browser. If a connection fails, that registration stays stopped. Check the network and credential store, verify the bot in **接続設定** and choose **起動する**. Start the bots yourself after entering a key manually or switching from Home to management.
 
 ### Use the Windows tray and notifications
