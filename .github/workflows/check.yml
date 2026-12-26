@@ -41,6 +41,7 @@ jobs:
       - name: Test portable distribution and recovery with no development tools on PATH
         run: python -B scripts/bundle.py --installer
       - name: Install and operate the Windows app, exercise upgrades and uninstall
+        timeout-minutes: 6
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
