@@ -27,7 +27,7 @@ server.mjs check-bot.mjs backup.mjs adapters/discord/client.mjs
 lib/cerune.mjs lib/demo.mjs lib/discord.mjs lib/edition.mjs lib/http.mjs
 lib/private-fields.mjs lib/runtime.mjs lib/schedule.mjs
 public/index.html public/style.css public/app.js
-src/discord.ceru src/main.ceru src/schedule.ceru
+src/discord.ceru src/main.ceru src/schedule.ceru src/desktop.ceru
 """.split()
 LIB = ["packages/discord/" + name for name in (
     "Cerune.toml", "src/permissions.ceru", "src/messages.ceru",
@@ -228,7 +228,7 @@ entry = "src/main.ceru"
                     f"Bundled {name} failed on {route}")
             total += 1
         tested.add(target)
-    require(tested >= {"next", "discord", "sample"}, "Missing application test")
+    require(tested >= {"next", "discord", "sample", "desktop"}, "Missing application test")
     # Change only the consumer's disposable copy. A digest error must precede any output.
     with package.open("ab") as f:
         f.write(b"\n")

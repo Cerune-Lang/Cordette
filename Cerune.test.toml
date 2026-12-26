@@ -143,3 +143,99 @@ stdin = "L 20 -1\nend\n"
 [tests.discord-invalid-length.expect]
 termination = "normal"
 stdout = ""
+
+[tests.desktop-first-demo]
+target = "desktop"
+routes = ["hir", "mir", "ssa", "vm"]
+args = ["idle", "demo", "setup"]
+[tests.desktop-first-demo.expect]
+termination = "normal"
+stdout = "open-demo\n"
+
+[tests.desktop-test-restart]
+target = "desktop"
+routes = ["hir", "mir", "ssa", "vm"]
+args = ["demo", "demo", "test"]
+[tests.desktop-test-restart.expect]
+termination = "normal"
+stdout = "open-demo\n"
+
+[tests.desktop-leave-live]
+target = "desktop"
+routes = ["hir", "mir", "ssa", "vm"]
+args = ["live", "demo", "ready"]
+[tests.desktop-leave-live.expect]
+termination = "normal"
+stdout = "confirm-demo\n"
+
+[tests.desktop-keep-live]
+target = "desktop"
+routes = ["hir", "mir", "ssa", "vm"]
+args = ["live", "live", "setup"]
+[tests.desktop-keep-live.expect]
+termination = "normal"
+stdout = "keep\n"
+
+[tests.desktop-missing-key]
+target = "desktop"
+routes = ["hir", "mir", "ssa", "vm"]
+args = ["demo", "live", "setup"]
+[tests.desktop-missing-key.expect]
+termination = "normal"
+stdout = "setup\n"
+
+[tests.desktop-enter-live]
+target = "desktop"
+routes = ["hir", "mir", "ssa", "vm"]
+args = ["demo", "live", "ready"]
+[tests.desktop-enter-live.expect]
+termination = "normal"
+stdout = "confirm-live\n"
+
+[tests.desktop-test-blocks-live]
+target = "desktop"
+routes = ["hir", "mir", "ssa", "vm"]
+args = ["live", "live", "test"]
+[tests.desktop-test-blocks-live.expect]
+termination = "normal"
+stdout = "reject\n"
+
+[tests.desktop-unknown-current]
+target = "desktop"
+routes = ["hir", "mir", "ssa", "vm"]
+args = ["other", "demo", "test"]
+[tests.desktop-unknown-current.expect]
+termination = "normal"
+stdout = "reject\n"
+
+[tests.desktop-invalid-request]
+target = "desktop"
+routes = ["hir", "mir", "ssa", "vm"]
+args = ["idle", "idle", "ready"]
+[tests.desktop-invalid-request.expect]
+termination = "normal"
+stdout = "reject\n"
+
+[tests.desktop-unknown-profile]
+target = "desktop"
+routes = ["hir", "mir", "ssa", "vm"]
+args = ["live", "live", "other"]
+[tests.desktop-unknown-profile.expect]
+termination = "normal"
+stdout = "reject\n"
+
+[tests.desktop-missing-profile]
+target = "desktop"
+routes = ["hir", "mir", "ssa", "vm"]
+args = ["idle", "demo"]
+[tests.desktop-missing-profile.expect]
+termination = "normal"
+stdout = "reject\n"
+
+[tests.desktop-extra-argument]
+target = "desktop"
+routes = ["hir", "mir", "ssa", "vm"]
+args = ["demo", "live", "ready", "extra"]
+[tests.desktop-extra-argument.expect]
+termination = "normal"
+stdout = "reject\n"

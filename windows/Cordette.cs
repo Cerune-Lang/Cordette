@@ -25,6 +25,7 @@ internal sealed class Cordette : Form {
     private readonly bool test;
     private Process server;
     private string origin;
+    private string mode = "idle";
     private bool closing;
     private bool busy;
 
@@ -121,6 +122,8 @@ internal sealed class Cordette : Form {
             if (closing) return;
             await Open(false);
             if (test) {
+                Environment.ExitCode = 19;
+                if (await Decide(true) != "reject") throw new InvalidDataException();
                 Environment.ExitCode = 20;
                 await WaitForButton("停止する");
                 await core.ExecuteScriptAsync("document.getElementById('toggle').click()");
@@ -150,14 +153,23 @@ internal sealed class Cordette : Form {
         throw new TimeoutException();
     }
 
-    private Process Worker(string args, bool live) {
-        var info = new ProcessStartInfo(Path.Combine(root,"runtime","node.exe"),args) {
+    private ProcessStartInfo Child(string executable, string args) {
+        var info = new ProcessStartInfo(Path.Combine(root,"runtime",executable),args) {
             WorkingDirectory = root, UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
             StandardOutputEncoding = Encoding.UTF8
         };
         info.EnvironmentVariables.Clear();
-        foreach (var name in new[] {"SystemRoot","WINDIR","TEMP","TMP","USERPROFILE","LOCALAPPDATA"}) {
+        foreach (var name in new[] {"SystemRoot","WINDIR","TEMP","TMP"}) {
+            string value = Environment.GetEnvironmentVariable(name);
+            if (value != null) info.EnvironmentVariables[name] = value;
+        }
+        return info;
+    }
+
+    private Process Worker(string args, bool live) {
+        var info = Child("node.exe", args);
+        foreach (var name in new[] {"USERPROFILE","LOCALAPPDATA"}) {
             string value = Environment.GetEnvironmentVariable(name);
             if (value != null) info.EnvironmentVariables[name] = value;
         }
@@ -186,17 +198,45 @@ internal sealed class Cordette : Form {
         }
     }
 
+    private async Task<string> Decide(bool live) {
+        string key;
+        bool ready = settings.TryGetValue("CORDETTE_RC_STORAGE_KEY",out key) &&
+                     Regex.IsMatch(key,@"\A[0-9a-fA-F]{64}\z");
+        string profile = test ? "test" : ready ? "ready" : "setup";
+        string current = server == null || server.HasExited ? "idle" : mode;
+        string args = "project run desktop --manifest Cerune.toml --allow-read . --route vm -- " +
+                      current + (live ? " live " : " demo ") + profile;
+        // No home, tokens, storage key or session URL go to the decision program.
+        using (var p = Process.Start(Child("cerune.exe", args))) {
+            p.StandardInput.Close();
+            var output = p.StandardOutput.ReadToEndAsync();
+            var errors = p.StandardError.ReadToEndAsync();
+            if (!await Task.Run(() => p.WaitForExit(15000))) {
+                p.Kill();
+                throw new TimeoutException();
+            }
+            if (p.ExitCode != 0 || (await errors).Length != 0) throw new InvalidDataException();
+            string reply = await output;
+            return reply.EndsWith("\r\n", StringComparison.Ordinal) ? reply.Substring(0,reply.Length-2)
+                : reply.EndsWith("\n", StringComparison.Ordinal) ? reply.Substring(0,reply.Length-1) : "";
+        }
+    }
+
     private async Task Open(bool live) {
-        if (live && server != null && !server.HasExited && origin == "http://127.0.0.1:47821/") return;
-        if (test && live) throw new InvalidOperationException();
-        if (live && !settings.ContainsKey("CORDETTE_RC_STORAGE_KEY")) {
-            message.Text = "保存用鍵を設定した端末から Cordette.exe を起動してください。";
+        string decision = await Decide(live);
+        if (closing || decision == "keep") return;
+        if (decision == "setup") {
+            message.Text = "64桁の16進数で保存用鍵を設定した端末から Cordette.exe を起動してください。";
             return;
         }
-        if (!test && (server != null || live) && MessageBox.Show(this, live
-            ? "デモを終了して実際の Bot の管理に切り替えますか？"
-            : "現在の処理を終了して新しいデモを開きますか？",
-            Text, MessageBoxButtons.OKCancel) != DialogResult.OK) return;
+        if ((decision == "confirm-demo" && !live) || (decision == "confirm-live" && live && !test)) {
+            if (MessageBox.Show(this, live
+                ? "実際の Bot の管理に切り替えますか？"
+                : "現在の処理を終了して新しいデモを開きますか？",
+                Text, MessageBoxButtons.OKCancel) != DialogResult.OK) return;
+        } else if (decision != "open-demo" || live) {
+            throw new InvalidDataException();
+        }
         view.Visible = false;
         message.Text = "切り替えています…";
         // Discard the previous document and its polling timer before reusing a port.
@@ -209,8 +249,8 @@ internal sealed class Cordette : Form {
         var child = Worker("server.mjs --desktop", live);
         server = child;
         try {
-            byte[] mode = Encoding.ASCII.GetBytes(live ? "LIVE\n" : "DEMO\n");
-            child.StandardInput.BaseStream.Write(mode,0,mode.Length);
+            byte[] command = Encoding.ASCII.GetBytes(live ? "LIVE\n" : "DEMO\n");
+            child.StandardInput.BaseStream.Write(command,0,command.Length);
             child.StandardInput.BaseStream.Flush();
             var result = child.StandardOutput.ReadLineAsync();
             if (await Task.WhenAny(result,Task.Delay(45000)) != result) throw new TimeoutException();
@@ -223,6 +263,7 @@ internal sealed class Cordette : Form {
             if (test) Environment.ExitCode = 13;
             await Navigate(address);
             if (closing) return;
+            this.mode = live ? "live" : "demo";
             view.Visible = true;
             message.Text = live ? "テスト用 Bot · 送信前に内容を確認" : "デモ · 架空のデータ";
             return;
@@ -249,6 +290,7 @@ internal sealed class Cordette : Form {
         if (server == null) return;
         var previous = server;
         server = null;
+        mode = "idle";
         origin = null;
         try { previous.StandardInput.Close(); }
         catch (IOException) { /* The worker already closed the pipe. */ }

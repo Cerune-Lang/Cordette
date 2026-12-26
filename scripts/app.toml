@@ -21,3 +21,7 @@ entry = "src/main.ceru"
 [targets.discord]
 kind = "application"
 entry = "src/discord.ceru"
+
+[targets.desktop]
+kind = "application"
+entry = "src/desktop.ceru"
