@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const home = {
-  home: true, demo: false, desktop: false, version: 'dev',
+  home: true, demo: false, desktop: false, version: 'dev', theme: 'lilac', settingsAlert: null,
   bots: [], reminders: [], history: [], fault: null
 };
 const env = {};
@@ -21,7 +21,7 @@ for (const key of ['PATH', 'SystemRoot', 'WINDIR', 'TEMP', 'TMP', 'TMPDIR', 'CER
 
 async function launch(t, args, cwd = root, desktopCommand) {
   const child = spawn(process.execPath, ['server.mjs', ...args], {
-    cwd, env, windowsHide: true, stdio: ['pipe','pipe','ignore']
+    cwd, env:{...env,HOME:cwd,USERPROFILE:cwd}, windowsHide: true, stdio: ['pipe','pipe','ignore']
   });
   const done = once(child, 'close').then(([code]) => code);
   t.after(async () => {
@@ -113,6 +113,25 @@ test('default Home authenticates changes and isolates each demo on the same list
   assert.equal((await send()).body.bots[0].active, true);
 });
 
+test('settings require a session and a demo discards its own theme on exit',async t=>{
+  const {send}=await launch(t,[]);
+  assert.equal((await send({op:'settings'},false)).status,403);
+  const current=(await send({op:'settings'})).body;
+  assert.equal(current.capabilities.persistent,false);
+  const save=(s,patch)=>send({op:'save-settings',revision:s.revision,values:{...s.values,...patch}});
+  assert.equal((await save(current,{autoStart:true})).status,400);
+  assert.equal((await save(current,{theme:'sky'})).status,200);
+  assert.equal((await send()).body.theme,'sky');
+  await send({op:'demo'});
+  const preview=(await send({op:'settings'})).body;
+  assert.equal(preview.values.theme,'lilac');
+  await save(preview,{theme:'dark'});
+  assert.equal((await send()).body.theme,'dark');
+  assert.equal((await send({op:'home'})).body.theme,'sky');
+  await send({op:'demo'});
+  assert.equal((await send()).body.theme,'lilac');
+});
+
 test('explicit demo also returns to Home', async t => {
   const { send } = await launch(t, ['--demo']);
   assert.equal((await send()).body.demo, true);
@@ -132,7 +151,8 @@ test('Home works in a minimal kit without the compiler, database runtime or Disc
   const kit = await mkdtemp(join(tmpdir(), 'cordette-welcome-'));
   t.after(() => rm(kit, { recursive: true, force: true }));
   await mkdir(join(kit, 'lib'));
-  for (const file of ['server.mjs', 'lib/edition.mjs', 'lib/http.mjs', 'lib/cerune.mjs', 'lib/schedule.mjs']) {
+  for (const file of ['server.mjs', 'lib/edition.mjs', 'lib/http.mjs', 'lib/cerune.mjs', 'lib/schedule.mjs',
+    'lib/settings.mjs', 'lib/settings-host.mjs']) {
     await copyFile(join(root, file), join(kit, file));
   }
   await writeFile(join(kit, 'package.json'), JSON.stringify({ version: '0.1.0-rc.1', revision: '1'.repeat(40) }));

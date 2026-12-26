@@ -27,6 +27,7 @@ server.mjs check-bot.mjs backup.mjs adapters/discord/client.mjs
 lib/cerune.mjs lib/demo.mjs lib/discord.mjs lib/edition.mjs lib/http.mjs
 lib/private-fields.mjs lib/runtime.mjs lib/schedule.mjs
 lib/vault.mjs lib/connections.mjs lib/recovery.mjs lib/backup-key.mjs
+lib/settings.mjs lib/settings-host.mjs
 public/index.html public/style.css public/app.js
 src/discord.ceru src/main.ceru src/schedule.ceru src/desktop.ceru
 """.split()
