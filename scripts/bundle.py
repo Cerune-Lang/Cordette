@@ -160,7 +160,7 @@ def round_trip(out, folder, files, unpack):
         with zipfile.ZipFile(out) as archive:
             archive.extractall(unpack)
     else:
-        with out.open("xb") as raw, gzip.GzipFile(fileobj=raw, filename="", mtime=0) as stream, \
+        with out.open("xb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", filename="", mtime=0) as stream, \
                 tarfile.open(fileobj=stream, mode="w") as archive:
             for name, data in files.items():
                 info = tarfile.TarInfo(folder + "/" + name)
@@ -206,10 +206,18 @@ def main():
         subprocess.run([app / CERUNE, "project", "lock", "--manifest", "Cerune.toml",
                         "--allow-read", ".", "--check"], cwd=app, env=env, check=True)
         subprocess.run([app / CERUNE, "doctor"], cwd=app, check=True, env=env, stdout=subprocess.DEVNULL)
+        # Exercise the user launcher with an empty environment and no possible recipient.
+        # The health check must ask for setup before any Discord requests.
+        check = ([str(Path(env["SystemRoot"]) / "System32/cmd.exe"), "/d", "/c", "Check.cmd"]
+                 if WIN else ["./Check.sh"])
+        started = subprocess.run(check, env={**env, "PATH": os.defpath}, cwd=app,
+                                 stdin=subprocess.DEVNULL, capture_output=True, timeout=30)
+        require(started.returncode == 1 and started.stdout.startswith(b"setup "),
+                "Check launcher did not stop at setup")
         for test in ["smoke", "recovery"]:
             subprocess.run([app / NODE, ROOT / f"scripts/{test}.mjs", app], cwd=work,
                            env=env, check=True, timeout=90)
-        dest = ROOT / "target/dist" / archive.name
+        dest = ROOT / "target/dist" / revision / archive.name
         dest.parent.mkdir(parents=True, exist_ok=True)
         require(not dest.exists(), "Use a fresh output directory")
         shutil.copyfile(archive, dest)

@@ -6,17 +6,16 @@ Discord のリマインダーを手元のブラウザで管理できます。複
 
 ![架空のサーバーに登録した予約と、次の投稿日を示すカレンダー](docs/images/reminders.png)
 
-## まず試す
+## 配布版で試す
 
-[Node.js 24 以降](https://nodejs.org/) と [Cerune 0.12.0](https://github.com/Cerune-Lang/Cerune/releases/tag/v0.12.0) を用意します。`cerune` に PATH を通すか、`CERUNE_BIN` に実行ファイルの絶対パスを設定してください。追加の npm パッケージは不要です。
+[リリース候補 v0.1.0-rc.1](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.1) には Cerune と Node.js が入っています。下のファイルをダウンロードし、新しいフォルダーにすべて展開します。
 
-```sh
-git clone https://github.com/Cerune-Lang/Cordette.git
-cd Cordette
-npm start
-```
+| 環境 | ファイル | デモの起動 |
+| --- | --- | --- |
+| Windows x64 | `Cordette-v0.1.0-rc.1-windows-x64.zip` | `Cordette.cmd` をダブルクリック |
+| Linux x64（Ubuntu 24.04 で検証） | `Cordette-v0.1.0-rc.1-linux-x64.tar.gz` | 展開先の端末で `./Cordette.sh` |
 
-端末に表示された URL を自分のブラウザで開きます。デモでは架空の Bot が約2分後に最初の予約を処理します。外部通信は行わず、終了するとデモのデータは消えます。
+端末の URL を自分のブラウザで開きます。約2分後に架空の Bot が最初の予約を処理します。デモは端末内だけで動き、終了時にデータが消えます。終了は端末で Ctrl+C です。
 
 | やりたいこと | 操作 |
 | --- | --- |
@@ -25,11 +24,9 @@ npm start
 | 予定を確認する | カレンダーの日付を押す。各予約の次回分を日本時間で表示。予約の入力は日本時間と UTC に対応 |
 | 投稿を見直す | 「予約一覧」で編集・削除。「送信履歴」で成功・失敗・再試行待ち・結果不明を確認 |
 
-## 自分のサーバーで使う
+## テスト用のサーバーで使う
 
-[投稿前の接続確認](docs/operations.ja.md#投稿せずに接続を確認する)には `npm run check-bot` を使います。
-
-サーバーの管理者と投稿先・頻度・通知対象を合意し、[運用手順](docs/operations.ja.md)に沿って Bot を追加します。実際の投稿には `npm run live` で起動した端末と、画面での Bot の起動操作が必要です。ブラウザの URL には今回限りの管理用キーが入ります。共有する画像にはアドレスバーと端末を含めないでください。
+[運用手順](docs/operations.ja.md)に沿って、配布版の `Check` で権限を調べ、`Live` で Bot を登録します。送信は画面の「起動する」を押すと始まります。RC はテスト専用の設定と保存先を使います。URL は管理用キーを含むので、端末とアドレスバーは手元だけで確認してください。
 
 ## Cerune で Discord の投稿先を判定する
 
@@ -49,6 +46,14 @@ cerune project run sample --manifest Cerune.toml --allow-read .
 
 ## 開発と検証
 
+ソースからは架空の Bot を使ったデモを起動できます。Node.js 24 以降と [Cerune 0.12.0](https://github.com/Cerune-Lang/Cerune/releases/tag/v0.12.0) を用意し、`cerune` を PATH に追加するか、`CERUNE_BIN` に実行ファイルの絶対パスを指定してください。
+
+```sh
+git clone https://github.com/Cerune-Lang/Cordette.git
+cd Cordette
+npm start
+```
+
 ```sh
 cerune project lock --manifest Cerune.toml --allow-read . --check
 cerune project check --manifest Cerune.toml --allow-read . --sources
@@ -59,3 +64,5 @@ node --test
 [曜日・日付の試験](Cerune.test.toml)を HIR、MIR、SSA、VM で実行します。[曜日の組み合わせ](tests/schedule.ceru)は、単発を含む128通りをうるう日・年越し・2099年の最終週で調べます。[管理画面の接続](test/http.test.mjs)、[送信権限とレート制限](test/discord.test.mjs)、[再起動後の復旧](test/runtime.test.mjs) はテスト用の応答と一時データで確認します。
 
 初版は定期投稿に集中しています。[次の開発計画](docs/operations.ja.md#今後の開発)に、コマンド、機能モジュール、ワークフローをまとめました。
+
+[配布試験](scripts/bundle.py)では、Git に記録したファイルと[指定した版の実行ファイル](scripts/runtimes.json)で梱包し、展開後に起動と復旧を試します。Windows・Linux の x64 環境で Git と Python 3.12 以降を用意し、変更をコミットしてから `python scripts/bundle.py` を実行します。出力先は `target/dist/<コミットID>` です。

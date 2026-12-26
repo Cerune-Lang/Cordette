@@ -6,17 +6,16 @@ Manage Discord reminders from a browser on your computer. Register several bots 
 
 ![Reminder list and calendar with fictional servers in the Japanese interface](docs/images/reminders.png)
 
-## Try the demo
+## Try the release candidate
 
-Install [Node.js 24 or later](https://nodejs.org/) and [Cerune 0.12.0](https://github.com/Cerune-Lang/Cerune/releases/tag/v0.12.0). Put `cerune` on PATH or set `CERUNE_BIN` to the absolute path of the executable. The application uses built-in Node modules.
+Download the archive from [v0.1.0-rc.1](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.1) and extract all files to a fresh folder. Cerune and Node.js are included.
 
-```sh
-git clone https://github.com/Cerune-Lang/Cordette.git
-cd Cordette
-npm start
-```
+| Platform | Archive | Start the demo |
+| --- | --- | --- |
+| Windows x64 | `Cordette-v0.1.0-rc.1-windows-x64.zip` | Double-click `Cordette.cmd` |
+| Linux x64 (tested on Ubuntu 24.04) | `Cordette-v0.1.0-rc.1-linux-x64.tar.gz` | Run `./Cordette.sh` from the extracted folder |
 
-Open the private URL shown in your terminal. The first simulated reminder fires in about two minutes. The demo runs offline and discards its data on exit. The interface is in Japanese.
+Open the private URL shown in your terminal. The first simulated reminder fires in about two minutes. The demo runs offline and discards its data when you press Ctrl+C. The interface is in Japanese.
 
 | Task | Controls |
 | --- | --- |
@@ -25,11 +24,9 @@ Open the private URL shown in your terminal. The first simulated reminder fires 
 | Review dates | Click a calendar date to filter the list. The calendar shows the next occurrence of each reminder in Japan time. Input supports JST and UTC. |
 | Review delivery | Edit or delete a reminder under 予約一覧. Open 送信履歴 to check success, failure, rate-limit delays and uncertain outcomes. |
 
-## Use your own server
+## Use a test server
 
-Run `npm run check-bot` for a [read-only access check](docs/operations.en.md#check-access-before-posting).
-
-Agree on channels, recipients and frequency with the server administrators. Follow the [setup instructions](docs/operations.en.md). Live posting requires both `npm run live` and explicitly starting the bot in the interface. The address contains a management key for this session. Keep the terminal and address bar out of shared screenshots.
+Follow the [operations guide](docs/operations.en.md). Use Check to verify access, then Live to register a bot. Delivery requires pressing 起動する. The RC uses its own settings and data folder. Keep the terminal and address bar private as the URL contains the session key.
 
 ## Check Discord posting permissions in Cerune
 
@@ -49,6 +46,14 @@ The first two lines show `true` for a channel that allows posting and `false` af
 
 ## Development
 
+The source checkout runs a demo with fictional bots. Install Node.js 24 or later and [Cerune 0.12.0](https://github.com/Cerune-Lang/Cerune/releases/tag/v0.12.0). Put `cerune` on PATH or set `CERUNE_BIN` to its absolute path.
+
+```sh
+git clone https://github.com/Cerune-Lang/Cordette.git
+cd Cordette
+npm start
+```
+
 ```sh
 cerune project lock --manifest Cerune.toml --allow-read . --check
 cerune project check --manifest Cerune.toml --allow-read . --sources
@@ -59,3 +64,5 @@ node --test
 [Calendar tests](Cerune.test.toml) run on HIR, MIR, SSA and the VM. The [weekly checks](tests/schedule.ceru) cover all 128 selections including one-time reminders across leap day, New Year and the last week of 2099. [Local HTTP](test/http.test.mjs), [permissions and rate limits](test/discord.test.mjs) and [recovery](test/runtime.test.mjs) use test responses and temporary data.
 
 This first version focuses on reminders. See the [development plan](docs/operations.en.md#future-work) for commands, modules and workflows.
+
+[Distribution checks](scripts/bundle.py) assemble committed files and [pinned runtimes](scripts/runtimes.json), then test startup and recovery after extraction. With Git and Python 3.12 or later on Windows or Linux x64, commit your changes and run `python scripts/bundle.py`. Archives go to `target/dist/<commit>`.
