@@ -1,5 +1,6 @@
 {
   "name": "cordette",
+  "version": "0.1.0-rc.1",
   "private": true,
   "type": "module",
   "engines": {
@@ -7,8 +8,6 @@
   },
   "scripts": {
     "start": "node server.mjs --demo",
-    "live": "node server.mjs --live",
-    "check-bot": "node check-bot.mjs",
     "test": "node --test"
   }
 }

@@ -1,0 +1,32 @@
+Cordette  •  v0.1.0-rc.1
+Discord リマインダー / Discord reminders
+
+1  デモを開く
+   Windows は ZIP をすべて展開し、Cordette.cmd をダブルクリックします。
+   Linux は tar.gz を展開し、そのフォルダーの端末で ./Cordette.sh を実行します。
+   表示された URL を自分のブラウザで開きます。約2分で架空の投稿を確認できます。
+   URL は予約を操作する鍵を含みます。端末とアドレスバーは共有画像から外してください。
+
+2  自分のテストサーバーを使う
+   この版はテスト向けです。許可を得たサーバーとテスト用 Bot を用意してください。
+   手順 https://github.com/Cerune-Lang/Cordette/blob/v0.1.0-rc.1/docs/operations.ja.md
+   秘密情報管理ツールで、起動する端末にだけ値を渡します。鍵やトークンは手元で管理します。
+   Check    CORDETTE_RC_TOKEN_MINT と CORDETTE_RC_CHECK_GUILD で投稿先を確認
+   Live     同じトークンと CORDETTE_RC_STORAGE_KEY で起動。画面で Bot を登録してから起動
+   Backup   予約を暗号化したままコピー。復元時には元の保存用鍵が必要
+   Windows は .cmd、Linux は .sh を使います。終了は Ctrl+C です。
+
+3  更新する
+   Bot とアプリを停止し Backup を実行します。次の版は新しいフォルダーに展開します。
+   データの保存先はホームの .cordette-rc です。保存用鍵はデータと異なる場所で保管します。
+   旧版に戻すときは、運用手順で予約と送信履歴の照合方法を確認してください。
+
+Windows  •  Extract the whole ZIP and open Cordette.cmd.
+Linux    •  Extract the archive and run ./Cordette.sh from that folder.
+Open the private URL in your browser. The demo uses fictional reminders and resets on exit.
+Keep the address private. Press Ctrl+C to stop. Check verifies access. Live can post to Discord.
+Stop all bots and exit before using Backup and updating into a new folder. Keep your key safe.
+Access, setup and recovery
+https://github.com/Cerune-Lang/Cordette/blob/v0.1.0-rc.1/docs/operations.en.md
+
+The runtime folder includes Cerune, Node.js and their license notices.

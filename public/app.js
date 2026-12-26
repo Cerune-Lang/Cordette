@@ -127,7 +127,7 @@ function render() {
   const stopping=stoppingBot(current);
   $('register').disabled=$('forget').disabled=$('refresh').disabled=busy;
   document.querySelectorAll('dialog button[type="submit"]').forEach(el=>el.disabled=busy);
-  $('mode').textContent=state.demo ? 'デモ · 外部送信なし' : '実運用 · Discord に投稿';
+  $('mode').textContent=(state.demo ? 'デモ · 外部送信なし' : '実運用 · Discord に投稿') + ' · ' + state.version;
   $('fault').textContent=state.fault ? '予約処理が停止しました。端末の設定を確認してください。' : '';
   $('accounts').replaceChildren(...state.bots.map(a=>{
     const item=button('',()=>{ current=a.id; day=''; render(); },'account');

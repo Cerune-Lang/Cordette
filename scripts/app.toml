@@ -1,0 +1,23 @@
+schema = 1
+
+[project]
+name = "cordette"
+default-target = "next"
+lock-dependencies = true
+
+[sources]
+roots = ["src"]
+
+[dependencies.discord]
+path = "discord.cerupkg"
+package = "discord"
+version = "0.1.0"
+sha256 = "@digest@"
+
+[targets.next]
+kind = "application"
+entry = "src/main.ceru"
+
+[targets.discord]
+kind = "application"
+entry = "src/discord.ceru"

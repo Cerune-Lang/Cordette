@@ -1,8 +1,10 @@
 import { Discord } from './lib/discord.mjs';
+import { installed } from './lib/edition.mjs';
 
+const { setting } = installed();
 const client = new Discord();
-const result = await client.probe(process.env.CORDETTE_TOKEN_MINT,
-  process.env.CORDETTE_CHECK_GUILD, process.env.CORDETTE_CHECK_CHANNEL);
+const result = await client.probe(setting('TOKEN_MINT'),
+  setting('CHECK_GUILD'), setting('CHECK_CHANNEL'));
 
 const messages = {
   ready: '投稿権限のあるチャンネルを確認しました。',
