@@ -126,38 +126,55 @@ try {
 } finally { runtime.close(); }
 "@ | Set-Content -LiteralPath $probe -Encoding utf8
 
+    Write-Host 'Install the previous release and seed fictional reminders'
     Invoke-CordetteCheck $msi ('/i "{0}" /qn /norestart' -f $old.FullName)
     $remove = $old
     Assert-CordetteInstall '0.1.2' '0.1.0-rc.2'
     Invoke-CordetteCheck $node ('"{0}" "{1}" seed' -f $probe, $app)
+    Write-Host 'Upgrade and verify the reminders'
     Invoke-CordetteCheck $msi ('/i "{0}" /qn /norestart' -f $new.FullName)
     $remove = $new
     Assert-CordetteInstall '0.1.3' '0.1.0-rc.3'
     Invoke-CordetteCheck $node ('"{0}" "{1}" verify' -f $probe, $app)
+    Write-Host 'Reject a downgrade and verify the reminders again'
     Invoke-CordetteCheck $msi ('/i "{0}" /qn /norestart' -f $old.FullName) @(1603, 1638)
     Assert-CordetteInstall '0.1.3' '0.1.0-rc.3'
     Invoke-CordetteCheck $node ('"{0}" "{1}" verify' -f $probe, $app)
     $beforeRemoval = (Get-FileHash -LiteralPath $database).Hash
 
     foreach ($script in 'smoke.mjs', 'recovery.mjs') {
+        Write-Host "Run the installed runtime with $script"
         Invoke-CordetteCheck $node ('"{0}" "{1}"' -f (Join-Path $PSScriptRoot $script), $app)
     }
     # Some Windows Server images lack the WebView2 runtime bundled with Windows 11.
     if (!(Test-Path "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application\*\msedgewebview2.exe") -and
         !(Test-Path "$env:LOCALAPPDATA\Microsoft\EdgeWebView\Application\*\msedgewebview2.exe")) {
         $bootstrap = Join-Path $fixture.FullName 'MicrosoftEdgeWebview2Setup.exe'
-        Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $bootstrap
+        Write-Host 'Download and verify the WebView2 bootstrapper'
+        Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $bootstrap -ConnectionTimeoutSeconds 30 -OperationTimeoutSeconds 60
         $signature = Get-AuthenticodeSignature -LiteralPath $bootstrap
         if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch '^CN=Microsoft Corporation,') {
             throw 'Unexpected WebView2 installer signature.'
         }
-        $setup = Start-Process -FilePath $bootstrap -ArgumentList '/silent', '/install' -PassThru -WindowStyle Hidden -Wait
-        if ($setup.ExitCode) { throw "WebView2 setup failed with code $($setup.ExitCode)." }
+        Write-Host 'Install WebView2 on the hosted runner'
+        # Wait for the bootstrapper, which may leave a background updater.
+        $setup = Start-Process -FilePath $bootstrap -ArgumentList '/silent', '/install' -PassThru -WindowStyle Hidden
+        try {
+            if (-not $setup.WaitForExit(120000)) {
+                $setup.Kill($true)
+                throw 'WebView2 setup exceeded 120 seconds.'
+            }
+            if ($setup.ExitCode) { throw "WebView2 setup failed with code $($setup.ExitCode)." }
+        } finally {
+            $setup.Dispose()
+        }
     }
+    Write-Host 'Open the installed demo and exercise the Windows controls'
     Invoke-CordetteCheck $exe '--self-test'
 } finally {
     try {
         if ($remove) {
+            Write-Host 'Uninstall and check the saved data'
             if ((Get-CordetteVersion) -eq '0.1.2') { $remove = $old }
             Invoke-CordetteCheck $msi ('/x "{0}" /qn /norestart' -f $remove.FullName)
             if ((Get-CordetteVersion) -or (Test-Path -LiteralPath $shortcut)) {

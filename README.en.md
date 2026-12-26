@@ -53,6 +53,8 @@ In the development build, [desktop](src/desktop.ceru) receives the current mode,
 cerune project run desktop --manifest Cerune.toml --allow-read . --route vm -- demo live ready
 ```
 
+On Windows, [start the demo from a development build of Cerune](experiments/desktop-session/README.en.md) to compare restart and shutdown across four routes.
+
 The source checkout runs a demo with fictional bots. Install Node.js 24 or later and [Cerune 0.12.0](https://github.com/Cerune-Lang/Cerune/releases/tag/v0.12.0). Put `cerune` on PATH or set `CERUNE_BIN` to its absolute path.
 
 ```sh

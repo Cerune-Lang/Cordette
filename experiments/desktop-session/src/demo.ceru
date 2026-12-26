@@ -1,0 +1,59 @@
+// The test driver owns both pipes. Only the demo command can reach the server.
+import "std:io" as io;
+import "std:option" as opt;
+import "std:process" as process;
+import "std:process::session" as session;
+import "std:process::task" as jobs;
+import "std:string" as text;
+import "std:task" as task;
+
+fn acknowledged(out: process::Outcome, line: [u8]) -> bool {
+    r: = out.report;
+    process::Failure::None {} = r.failure else { return false; };
+    process::Exit::Code { value: code } = r.exit else { return false; };
+    process::Cleanup::Complete { termination_requested: stopped } = r.cleanup else { return false; };
+    n: = array_len(line);
+    if code != 0u32 || stopped || !r.progress_known || r.stdin_accepted != 5u64 ||
+       array_len(out.stdout) != n || r.stderr_read != 0u64 { return false; }
+    for (mut i: i64 = 0; i < n; i = i + 1) {
+        if out.stdout[i] != line[i] { return false; }
+    }
+    return true;
+}
+
+fn serve(restart: bool) -> bool {
+    child: = process::Request {
+        target: "demo", arguments: array_copy(["server.mjs", "--desktop"]),
+        stdin: text::to_bytes("DEMO\n"), stdout_limit: 128, stderr_limit: 4096, timeout_ms: 30000,
+    };
+    ticket: = session::start(child, 80, 20000);
+    if ticket.id == 0u64 { return false; }
+    line: = session::wait_line(ticket.id);
+    if (line.state != task::State::Ready {}) { return false; }
+    text::FromUtf8::Ok { text: address } = text::try_from_utf8(line.bytes) else { return false; };
+    if !text::starts_with(address, "http://127.0.0.1:") { return false; }
+
+    // Replace only the line terminator. The driver checks the port and fragment.
+    mut end: = byte_len(address) - 1;
+    if address[end - 1] == 13u8 { end = end - 1; }
+    opt::Option::<string>::Some { value: url } = text::slice(address, 0, end) else { return false; };
+    print(url);
+    flush();
+    // Even an early EOF needs an orderly shutdown of the running demo.
+    mut expected: bool = false;
+    match io::read_line(16) {
+        io::ReadLine::Line { text: command } => { expected = restart && command == "restart\n"; },
+        io::ReadLine::End {} => { expected = !restart; },
+    }
+    closed: = session::close_stdin(ticket.id);
+    if (closed != task::State::Pending {} && closed != task::State::Ready {}) { return false; }
+    if (jobs::wait(ticket.id) != task::State::Ready {}) { return false; }
+    task::Poll::<process::Outcome>::Ready { value: out } = jobs::poll(ticket.id) else { return false; };
+    return acknowledged(out, line.bytes) && expected;
+}
+
+fn main() -> void {
+    io::ReadLine::Line { text: command } = io::read_line(16) else { return; };
+    if command != "demo-test\n" { return; }
+    if serve(true) && serve(false) { print("closed"); }
+}
