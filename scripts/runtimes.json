@@ -1,0 +1,14 @@
+{
+  "node": "24.24.0",
+  "cerune": "0.12.0",
+  "windows": {
+    "node": "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc",
+    "cerune": "468629b6b25d655ddfe95adc29f12a9af135c2f5a0854c188c0dc4252d92666c",
+    "triple": "x86_64-pc-windows-msvc"
+  },
+  "linux": {
+    "node": "e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17",
+    "cerune": "b32ede7c739352f6bcb1277ce30f822b61a6e96ad259bb4e296458ab1678b068",
+    "triple": "x86_64-unknown-linux-gnu"
+  }
+}

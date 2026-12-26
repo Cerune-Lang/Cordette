@@ -13,6 +13,7 @@ const pending = new Set();
 let generation=0, resync=false, startingBot;
 const weekdays = [...'月火水木金土日'];
 const errors = {
+  'stopped':'停止を受け付けました。',
   'invalid-bot':'この Bot の登録は解除されました。一覧を確認してください。',
   'stop-before-removal':'停止し、処理が終わってから登録解除してください。',
   'invalid-key':'接続名は半角英大文字で始め、英大文字・数字・_ を使用してください。',
@@ -127,7 +128,7 @@ function render() {
   const stopping=stoppingBot(current);
   $('register').disabled=$('forget').disabled=$('refresh').disabled=busy;
   document.querySelectorAll('dialog button[type="submit"]').forEach(el=>el.disabled=busy);
-  $('mode').textContent=state.demo ? 'デモ · 外部送信なし' : '実運用 · Discord に投稿';
+  $('mode').textContent=(state.demo ? 'デモ · 外部送信なし' : '実運用 · Discord に投稿') + ' · ' + state.version;
   $('fault').textContent=state.fault ? '予約処理が停止しました。端末の設定を確認してください。' : '';
   $('accounts').replaceChildren(...state.bots.map(a=>{
     const item=button('',()=>{ current=a.id; day=''; render(); },'account');
@@ -183,7 +184,7 @@ function card(r) {
     }));
     if (pending.size) meta.querySelectorAll('button').forEach(el=>el.disabled=true);
   } else {
-    const labels={sent:'送信済み',demo:'デモ完了',expired:'期限切れ',waiting:'再試行待ち',failed:'送信失敗',uncertain:'結果不明',sending:'送信中'};
+    const labels={sent:'送信済み',demo:'デモ完了',expired:'期限切れ',waiting:'再試行待ち',cancelled:'送信前に停止',failed:'送信失敗',uncertain:'結果不明',sending:'送信中'};
     const ok=['sent','demo'].includes(r.status);
     meta.append(node('span',labels[r.status],'pill '+(ok?'good':'caution')),
       node('small','# '+channel(r.channelId)+' · 処理 '+stamp(r.at)));

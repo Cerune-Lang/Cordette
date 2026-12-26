@@ -50,6 +50,27 @@ function checkError(code, uncertain = false) {
   };
 }
 
+test('stop during permission checks blocks the POST, but keeps a receipt already in flight', async () => {
+  const {client, calls, data} = fixture();
+  const channels = data['/guilds/1/channels'];
+  const first = new AbortController();
+  data['/guilds/1/channels'] = () => {
+    first.abort();
+    return json(channels);
+  };
+  await assert.rejects(client.send(token,payload,first.signal),checkError('stopped'));
+  assert.ok(calls.every(c => c.method === 'GET'));
+  data['/guilds/1/channels'] = channels;
+  const next = new AbortController();
+  const message = data[endpoint];
+  data[endpoint] = () => {
+    next.abort();
+    return json(message);
+  };
+  assert.deepEqual(await client.send(token,payload,next.signal),{id:'6'});
+  assert.equal(calls.filter(c => c.method === 'POST').length,1);
+});
+
 test('the local check uses GET only and reports a fixed result without names or IDs', async () => {
   const { client, calls, data } = fixture();
   assert.equal(await client.probe(token, '1', ''), 'setup');
