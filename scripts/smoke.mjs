@@ -102,6 +102,10 @@ async function verifySessions(root, home, compiler) {
         previous = key;
         if (i === 0) child.stdin.write('restart\n');
         else child.stdin.end();
+        stage = 'session cleanup ' + route;
+        const requested = (await lines.next()).value;
+        check(requested === 'false' || requested === 'true');
+        console.log(route, i + 1, 'termination_requested=' + requested);
       }
       stage = 'session collection ' + route;
       check((await lines.next()).value === 'closed' && (await lines.next()).done);
