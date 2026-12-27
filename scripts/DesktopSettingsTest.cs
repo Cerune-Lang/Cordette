@@ -13,7 +13,7 @@ internal static class DesktopSettingsTest {
     }
 
     private static void Main() {
-        WindowDisplayTest.Check();
+        WindowDisplayTest.Check(WindowDisplay.Restore);
 #if CORDETTE_RC
         Require(DesktopSettings.Title == "Cordette RC" && DesktopSettings.Prefix == "CORDETTE_RC_", "RC build");
 #else
