@@ -51,13 +51,28 @@ jobs:
       - name: Test portable distribution and recovery with no development tools on PATH
         run: python -B scripts/bundle.py --installer
       - name: Install and operate the Windows app, exercise upgrades and uninstall
-        timeout-minutes: 6
+        timeout-minutes: 8
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $previous = (Get-Item target/installer-tests/*/previous.msi).FullName
+          function Get-CordetteMsi([int]$rc, [string]$sha) {
+            $tag = "v0.1.0-rc.$rc"
+            $name = "Cordette-$tag-windows-x64.msi"
+            $file = Join-Path $env:RUNNER_TEMP $name
+            Invoke-WebRequest "https://github.com/Cerune-Lang/Cordette/releases/download/$tag/$name" -OutFile $file -MaximumRetryCount 2
+            if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $sha) {
+              throw "Unexpected SHA-256 for $name"
+            }
+            return $file
+          }
+          # Check the published fix for users who skipped a release.
+          $rc6 = Get-CordetteMsi 6 '2c156f83ec8129004d0b77915cb867fd537e76e2230d54c74b1fc2c48a03b3a5'
+          $rc8 = Get-CordetteMsi 8 '709a7b5851b8111efbd5ba7b84accce4640950289112b3f0561bf4677ff79624'
+          ./scripts/test-installed.ps1 -Previous $rc6 -PreviousRc 6 -Candidate $rc8 -CandidateRc 8
+          # Also check the installer built by this workflow.
+          $rc7 = Get-CordetteMsi 7 'bd7230f4a041089f743273c398fc7eed6cf0f86fe8d36f965f7b0f2a8e57ea11'
           $candidate = (Get-Item target/dist/*/Cordette-*.msi).FullName
-          ./scripts/test-installed.ps1 -Previous $previous -Candidate $candidate
+          ./scripts/test-installed.ps1 -Previous $rc7 -PreviousRc 7 -Candidate $candidate -CandidateRc 8
       - name: Install, run and remove the Ubuntu package
         if: runner.os == 'Linux'
         run: |

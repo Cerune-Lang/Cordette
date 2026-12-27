@@ -16,7 +16,7 @@ internal static class WindowDisplayTest {
     [DllImport("user32.dll")]
     private static extern IntPtr SendMessage(IntPtr window, int message, IntPtr command, IntPtr data);
 
-    internal static void Check() {
+    internal static void Check(Action<Form> restore) {
         // Keep every test window on a private desktop, including WinForms message windows.
         const uint access = 0x01 | 0x02 | 0x40 | 0x80; // read, create windows, enumerate, write
         IntPtr desktop = CreateDesktop("CordetteTest" + Guid.NewGuid().ToString("N"),
@@ -27,7 +27,7 @@ internal static class WindowDisplayTest {
             var thread = new Thread(() => {
                 try {
                     if (!SetThreadDesktop(desktop)) throw new Win32Exception();
-                    CheckVisibility();
+                    CheckVisibility(restore);
                 } catch (Exception error) { failure = error; }
             });
             thread.IsBackground = true;
@@ -39,7 +39,7 @@ internal static class WindowDisplayTest {
         }
     }
 
-    private static void CheckVisibility() {
+    private static void CheckVisibility(Action<Form> restore) {
         Application.EnableVisualStyles();
         using (var window = new Form { StartPosition = FormStartPosition.CenterScreen,
                                        ShowInTaskbar = false, Opacity = 0 }) {
@@ -49,7 +49,7 @@ internal static class WindowDisplayTest {
             };
             window.Show();
             window.Hide(); // Startup with the tray enabled.
-            WindowDisplay.Restore(window);
+            restore(window);
             if (!window.Visible || !window.ShowInTaskbar || window.Opacity != 1)
                 throw new Exception("Hidden startup failed");
 
@@ -70,14 +70,14 @@ internal static class WindowDisplayTest {
                         Application.DoEvents();
                         if (window.Visible == tray || window.WindowState != FormWindowState.Minimized)
                             throw new Exception("Unexpected visibility on minimize");
-                        WindowDisplay.Restore(window);
+                        restore(window);
                         Application.DoEvents();
                         if (!window.Visible || window.WindowState != state || window.Bounds != before)
                             throw new Exception("Failed to restore " + state + " with tray=" + tray);
                     }
                     if (useTray) {
                         window.Hide(); // Close to tray without minimizing.
-                        WindowDisplay.Restore(window);
+                        restore(window);
                         if (!window.Visible || window.WindowState != state || window.Bounds != before)
                             throw new Exception("Lost placement after hiding " + state);
                     }

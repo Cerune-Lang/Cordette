@@ -13,9 +13,6 @@ SDK = ("https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.4443.3
        "a570cb0767db31c525040c4f889aa32cedbd71ff92d5fc2e0e98b85f9530d44b")
 WIX = ("https://github.com/wixtoolset/wix3/releases/download/wix3141rtm/wix314-binaries.zip",
        "6ac824e1642d6f7277d0ed7ea09411a508f6116ba6fae0aa5f2c7daa2ff43d31")
-PREVIOUS_MSI = ("https://github.com/Cerune-Lang/Cordette/releases/download/v0.1.0-rc.7/"
-                "Cordette-v0.1.0-rc.7-windows-x64.msi",
-                "bd7230f4a041089f743273c398fc7eed6cf0f86fe8d36f965f7b0f2a8e57ea11")
 
 
 def _edition(version):
@@ -63,9 +60,4 @@ def package(files, work, dest, version):
     wix = work / "wix"
     with zipfile.ZipFile(download(*WIX)) as tools:
         tools.extractall(wix)
-    # Test the upgrade from the published installer. Only the candidate goes into dist.
-    previous = ROOT / "target/installer-tests" / dest.parent.name / "previous.msi"
-    previous.parent.mkdir(parents=True, exist_ok=True)
-    with download(*PREVIOUS_MSI) as msi, previous.open("xb") as output:
-        output.write(msi.getbuffer())
     build_msi(wix, folder, dest, version)
