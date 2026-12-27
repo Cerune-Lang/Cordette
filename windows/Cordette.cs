@@ -141,11 +141,7 @@ internal sealed class Cordette : Form {
     private void Restore() {
         if (test || closing) return;
         waitingToShow = false;
-        ShowInTaskbar = true;
-        Opacity = 1;
-        if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
-        if (!Visible) Show();
-        Activate();
+        WindowDisplay.Restore(this);
     }
 
     private void PrepareIcon() {

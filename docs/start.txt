@@ -1,11 +1,11 @@
-Cordette  •  v0.1.0-rc.7
+Cordette  •  v0.1.0-rc.8
 Discord リマインダー / Discord reminders
 
 1  ホームを開く
    Windows 11 x64  MSI を実行し、スタートメニューの Cordette RC を開きます。
    WebView2 ランタイムが必要です。初期設定ではウィンドウを閉じると予約処理も終了します。
    Ubuntu 24.04 x64  ダウンロード先で次のコマンドを実行します。
-   sudo apt install ./Cordette-v0.1.0-rc.7-linux-x64.deb
+   sudo apt install ./Cordette-v0.1.0-rc.8-linux-x64.deb
    アプリ一覧の Cordette RC を選ぶか、一般ユーザーの端末で cordette-rc を実行します。
    展開版  ZIP または tar.gz をすべて展開し、Windows は Cordette.cmd、
    Linux は展開先で ./Cordette.sh を実行します。
@@ -57,8 +57,8 @@ Discord リマインダー / Discord reminders
    「バックアップと復元」で対象を選び、「復元する」を押します。現在のデータは復元前に退避されます。
    過去分と再試行待ちは保留になります。Discord の投稿と照合し、トークンと次回日時を確認してください。
 
-   環境変数での起動、rc.6 展開版への戻し方、データの削除については運用手順をご覧ください。
-   https://github.com/Cerune-Lang/Cordette/blob/v0.1.0-rc.7/docs/operations.ja.md
+   環境変数での起動、rc.7 展開版への戻し方、データの削除については運用手順をご覧ください。
+   https://github.com/Cerune-Lang/Cordette/blob/v0.1.0-rc.8/docs/operations.ja.md
 
 1  Open Home
    Windows 11 x64  Run the MSI and choose Cordette RC in Start. WebView2 is required.
@@ -112,7 +112,7 @@ Discord リマインダー / Discord reminders
    Open バックアップと復元, select the folder and choose 復元する. Cordette copies the current database
    first. Overdue reminders and pending retries are paused. Review Discord posts, tokens and next dates.
 
-   For environment settings, rollback to portable rc.6 and data removal see
-   https://github.com/Cerune-Lang/Cordette/blob/v0.1.0-rc.7/docs/operations.en.md
+   For environment settings, rollback to portable rc.7 and data removal see
+   https://github.com/Cerune-Lang/Cordette/blob/v0.1.0-rc.8/docs/operations.en.md
 
 The runtime folder includes Cerune, Node.js and their license notices.
