@@ -125,6 +125,8 @@ When you restart a bot, Cordette asks Discord for its channels and roles. The ne
 
 Exiting the Windows app or pressing Ctrl+C in a terminal lets Cordette record pending post results before it exits. Processing pauses while the computer sleeps or the app is closed. When the computer wakes or [bots resume](#choose-what-happens-at-sign-in), Cordette can still send reminders that are less than five minutes late. For example, a 10:00 reminder can still go out at 10:04. If the clock reaches 10:05 during a credential or permissions check, the occurrence expires.
 
+**Resuming in the development version** — For a repeating reminder, Cordette checks the current five-minute window even when the stored date is older. Suppose a daily noon reminder was waiting for a retry yesterday. At 12:02 today, Cordette records yesterday’s attempt as expired and sends today’s reminder with a new nonce. At 12:05, the next eligible date is tomorrow at noon. When multiple reminders are ready, Cordette posts one at a time in order of scheduled time.
+
 After a connection loss, open **送信履歴** (delivery history). A network error before posting appears as **送信失敗**. If the app exits after sending a request but before recording its receipt, look for **結果不明** the next time you open reminders.
 
 | History | Interpretation and action |

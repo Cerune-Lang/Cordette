@@ -358,16 +358,40 @@ test('retry only after a confirmed rate limit, using the same nonce for this occ
   assert.deepEqual(runtime.state().history.map(h => h.status), ['sent', 'sent', 'waiting']);
 });
 
-test('an expired reminder advances from now without replaying missed days', async t => {
+test('an expired reminder advances from the delivery cutoff without replaying missed days', async t => {
   const { runtime, clock, next, send } = await ready(t, { days: 127 });
-  clock.now += 10 * 1440 * minute;
+  clock.now += (10 * 1440 + 8) * minute;
   clock.answer = local + 11 * 1440;
   await runtime.tick();
   await runtime.tick();
-  assert.deepEqual(next.mock.calls[1].arguments, [local + 10 * 1440, local, 127]);
+  assert.deepEqual(next.mock.calls[1].arguments, [local + 10 * 1440 + 3, local, 127]);
   assert.equal(send.mock.callCount(), 0);
   assert.deepEqual(runtime.state().history.map(h => h.status), ['expired']);
   assert.equal(runtime.state().reminders[0].due, due + 11 * 1440 * minute);
+});
+
+test('stop during recovery leaves the current date ready for the next start', async t => {
+  const {runtime,clock,next,send} = await ready(t,{days:127});
+  clock.now = due + 1440*minute;
+  clock.answer = local + 1440;
+  const pending = Promise.withResolvers();
+  const began = Promise.withResolvers();
+  next.mock.mockImplementationOnce(() => {
+    began.resolve();
+    return pending.promise;
+  },2);
+  const tick = runtime.tick();
+  await began.promise;
+  await runtime.manage(stop);
+  pending.resolve(local + 2880);
+  await tick;
+  assert.equal(send.mock.callCount(),0);
+  assert.equal(runtime.state().reminders[0].due,clock.now);
+  assert.deepEqual(runtime.state().history.map(h => h.status),['expired']);
+  clock.answer = local + 2880;
+  await runtime.manage(start);
+  await runtime.tick();
+  assert.equal(send.mock.callCount(),1);
 });
 
 test('an uncertain result never triggers a retry, even with a retry delay', async t => {

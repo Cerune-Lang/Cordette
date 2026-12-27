@@ -220,6 +220,70 @@ test('a background snapshot can run while active and restored copies always star
   assert.deepEqual(active(await f.manager.resume()),[]);
 });
 
+test('resume a daily reminder inside the current window without replaying an old retry', async t => {
+  const f = profile(t,true);
+  const today = due + 86400000;
+  await f.register();
+  await f.act('save',1,{...reminder,days:127});
+  await f.act('start');
+  t.mock.timers.setTime(due);
+  f.discord.send.mock.mockImplementationOnce(() => {
+    throw failure('rate-limited',{retryAfterMs:2000});
+  });
+  await f.manager.tick();
+  await f.restart();
+  t.mock.timers.setTime(today + 5*60000 - 1);
+  await f.manager.resume();
+  await f.manager.tick();
+  await f.restart();
+  await f.manager.resume();
+  await f.manager.tick();
+  const {history,reminders:[r]} = f.manager.state();
+  assert.deepEqual(history.map(h => [h.due,h.status]), [
+    [today,'sent'],[due,'expired'],[due,'waiting']
+  ]);
+  assert.equal(r.due,today + 86400000);
+  assert.equal(r.retryAt,null);
+  assert.equal(f.discord.send.mock.callCount(),2);
+  assert.notEqual(f.discord.send.mock.calls[0].arguments[1].nonce,f.discord.send.mock.calls[1].arguments[1].nonce);
+});
+
+test('resuming at the five-minute cutoff skips the current weekly occurrence in Japan', async t => {
+  const f = profile(t,true);
+  const week = 7*86400000;
+  const midnight = Date.UTC(2030,0,1,15); // Wednesday 00:00 in Japan, Tuesday in UTC
+  await f.register();
+  await f.act('save',1,{...reminder,time:'2030-01-02T00:00',offset:540,days:4});
+  await f.act('start');
+  await f.restart();
+  t.mock.timers.setTime(midnight + week + 5*60000);
+  await f.manager.resume();
+  await f.manager.tick();
+  await f.manager.tick();
+  const {history,reminders:[r]} = f.manager.state();
+  assert.deepEqual(history.map(h => [h.due,h.status]),[[midnight,'expired']]);
+  assert.equal(r.due,midnight + 2*week);
+  assert.equal(f.discord.send.mock.callCount(),0);
+});
+
+test('resume rechecks delivery order and posts once per pass after advancing an old date', async t => {
+  const f = profile(t,true);
+  const today = due + 86400000;
+  await f.register();
+  await f.act('save',1,{...reminder,days:127});
+  await f.act('save',1,{...reminder,time:'2030-01-02T11:59',content:'Earlier'});
+  await f.act('start');
+  await f.restart();
+  t.mock.timers.setTime(today);
+  await f.manager.resume();
+  await f.manager.tick();
+  assert.deepEqual(f.discord.send.mock.calls.map(c => c.arguments[1].content),['Earlier']);
+  await f.manager.tick();
+  assert.deepEqual(f.manager.state().history.map(h => [h.due,h.status]), [
+    [today,'sent'],[today-60000,'sent'],[due,'expired']
+  ]);
+});
+
 test('uncertain posts are never replayed and notifications contain only new result categories', async t => {
   const f = profile(t,true);
   await f.register();
