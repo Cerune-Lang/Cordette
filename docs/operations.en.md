@@ -4,12 +4,12 @@
 
 ## Choose a launcher
 
-On the [v0.1.0-rc.7](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.7) release page, check the filenames and SHA-256 checksums. The packages include Cerune and Node.js. The controls are in Japanese.
+On the [v0.1.0-rc.8](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.8) release page, check the filenames and SHA-256 checksums. The packages include Cerune and Node.js. The controls are in Japanese.
 
 | Platform | Open Home | Exit |
 | --- | --- | --- |
-| Windows 11 x64 | Run `Cordette-v0.1.0-rc.7-windows-x64.msi`, then choose **Cordette RC** in Start. The app installs for your Windows account and uses WebView2. | Close the window. If you enabled closing to the tray, right-click the icon and choose **終了**. |
-| Ubuntu 24.04 x64 | In the download directory, run `sudo apt install ./Cordette-v0.1.0-rc.7-linux-x64.deb`. Open **Cordette RC** from Applications or run `cordette-rc` as your regular user. | Press Ctrl+C in the terminal. |
+| Windows 11 x64 | Run `Cordette-v0.1.0-rc.8-windows-x64.msi`, then choose **Cordette RC** in Start. The app installs for your Windows account and uses WebView2. | Close the window. If you enabled closing to the tray, right-click the icon and choose **終了**. |
+| Ubuntu 24.04 x64 | In the download directory, run `sudo apt install ./Cordette-v0.1.0-rc.8-linux-x64.deb`. Open **Cordette RC** from Applications or run `cordette-rc` as your regular user. | Press Ctrl+C in the terminal. |
 | Portable | Extract the entire ZIP or tar.gz into a fresh folder. Run `.\Cordette.cmd` on Windows or `./Cordette.sh` on Linux. | Press Ctrl+C in the terminal. |
 
 On Ubuntu and in portable editions, open the private URL from the terminal in your browser. Closing the tab leaves the scheduler running. The management screen runs on `127.0.0.1:47821`. Anyone with access to the machine and the URL can change reminders. Use a trusted personal account, keep port forwarding off and omit the terminal and address bar from screenshots.
@@ -64,7 +64,7 @@ At startup, Cordette uses the saved key and tokens and checks the bot ID, server
 
 | MSI setting | What happens when enabled |
 | --- | --- |
-| タスクトレイにアイコンを表示 | Minimizing hides the window. Click the tray icon or choose Cordette RC in Start again to bring back the same window. |
+| タスクトレイにアイコンを表示 | Minimizing hides the window. Click the tray icon or choose Cordette RC in Start to restore its previous position and size. A window that was maximized opens maximized. |
 | 起動時にウィンドウを隠す | Start with the window hidden and the tray icon visible. |
 | ウィンドウを閉じてもトレイで予約の処理を続ける | The × button hides the window while reminders continue. Right-click the icon and choose **終了** to exit. |
 | デスクトップに通知を表示 | Show a short notice after a post or when a delivery, startup or backup needs review. Open the dashboard for message text and destinations. |
@@ -152,7 +152,7 @@ The adapter checks the number and values of replies, the end marker and successf
 
 In **アプリ設定**, enable **予約と送信履歴を毎日バックアップ** and save. While your reminders are open in **Bot を管理**, Cordette checks for a backup dated today in UTC. The day changes at 00:00 UTC (09:00 in Japan). If a new day starts or the computer wakes and there is no copy for today, Cordette can copy the database while bots are running. A manual backup from the same UTC day counts.
 
-**Development build** — Cordette opens today's copies read-only, checks the database and verifies that the current storage key can read the bot registrations, reminders and delivery history. If a power loss left only an empty file, Cordette saves a new copy in a fresh folder the next time you open your reminders. It keeps the older copies.
+**Backup checks in rc.8** — Cordette opens today's copies read-only, checks the database and verifies that the current storage key can read the bot registrations, reminders and delivery history. If a power loss left only an empty file, Cordette saves a new copy in a fresh folder the next time you open your reminders. It keeps the older copies.
 
 Check the folders under `.cordette-rc/backups/`. If a backup fails, check free space and write permissions. Cordette tries again after about 15 minutes while reminders are open. Earlier copies stay on disk, so check available space regularly.
 
@@ -200,9 +200,9 @@ Registrations and reminders stay until deleted. Cordette retains the latest 200 
 
 ## Update and uninstall
 
-**To upgrade from rc.6**, stop all bots, wait for pending deliveries and create a password-protected backup using **バックアップと復元**. Keep the entire backup folder, quit Cordette and install the update. The update keeps your preferences, database and OS credentials. Review the dates and channels before starting the bots you stopped for the upgrade.
+**To upgrade from rc.7 to rc.8**, stop all bots, wait for pending deliveries and create a password-protected backup using **バックアップと復元**. Keep the entire backup folder. Quit Cordette. If the Windows tray icon is visible, right-click it and choose **終了**. Install rc.8 or extract the portable package into a new folder. The update keeps your preferences, reminders, history, storage key and saved tokens. Check channels and next delivery dates before starting your bots.
 
-**To return to [portable rc.6](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.6)**, reset app preferences in rc.7, stop all bots and quit. Move the entire current `.cordette-rc` folder aside. Create an empty `.cordette-rc` and copy in the pre-update `reminders.sqlite`. Open **Bot を管理** from Home in rc.6. Check Discord for posts since the backup and adjust the next dates before starting any bots.
+**To return to [portable rc.7](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.7)**, stop all bots in rc.8 and wait for pending deliveries. If Cordette starts at sign-in, turn that option off in the installed app and save. Quit rc.8 and start portable rc.7 under the same user account. If Home appears, choose **Bot を管理**. Both versions use the same reminders and history. To return to the pre-update data as well, follow [Restore reminders and history](#restore-reminders-and-history) and select the backup you made before the upgrade. Check Discord for recent posts and review the next delivery dates before starting your bots.
 
 **To uninstall**, turn off **ログイン時に Cordette を起動** in the installed app, save and exit Cordette. Remove **Cordette RC** from Installed apps on Windows, run `sudo apt remove cordette-rc` on Ubuntu or delete the extracted portable folder. App settings, reminders and backups remain under `.cordette-rc`. The system credential store retains saved keys and tokens. Check your recovery needs before removing unused data and credentials.
 

@@ -2,6 +2,8 @@ $ErrorActionPreference = 'Stop'
 $compiler = Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $settings = Join-Path $PSScriptRoot '..\windows\DesktopSettings.cs'
 $test = Join-Path $PSScriptRoot 'DesktopSettingsTest.cs'
+$display = Join-Path $PSScriptRoot '..\windows\WindowDisplay.cs'
+$displayTest = Join-Path $PSScriptRoot 'WindowDisplayTest.cs'
 $exercise = @'
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -33,7 +35,7 @@ try {
     foreach ($edition in 'CORDETTE_RC','CORDETTE_STABLE') {
         $exe = Join-Path ([IO.Path]::GetTempPath()) ("Cordette.Settings.$([guid]::NewGuid()).exe")
         try {
-            & $compiler /nologo /warnaserror+ /codepage:65001 /platform:x64 "/define:$edition" "/out:$exe" $settings $test
+            & $compiler /nologo /warnaserror+ /codepage:65001 /platform:x64 "/define:$edition" "/out:$exe" $settings $test $display $displayTest
             if ($LASTEXITCODE -ne 0) { throw "Failed to compile $edition settings test." }
             $exercise | node --input-type=module - $exe
             if ($LASTEXITCODE -ne 0) { throw "Failed to verify $edition settings." }
