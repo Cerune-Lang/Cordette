@@ -32,3 +32,37 @@ test('demo dispatches once and advances the daily reminder using Cerune', async 
   assert.deepEqual(kept.bots.map(b=>b.id),[2]);
   assert.deepEqual(kept.reminders.map(r=>r.bot),[2]);
 });
+
+test('finish the last local occurrence even when delivery crosses into 2100', async t => {
+  const last = '2099-12-31T23:59';
+  const previous = '2099-12-30T23:59';
+  for (const [offset, days, delay, start = last] of [
+    [0, 0, 60_000], [540, 127, 299_999], [0, 0, 300_000],
+    [540, 127, 360_000], [0, 127, 360_000], [540, 127, 60_000, previous],
+  ]) {
+    await t.test(`offset ${offset}, mask ${days}, delay ${delay} ms`, async t => {
+      const due = (localMinute(last) - offset) * 60_000;
+      let now = (localMinute(start) - offset - 1) * 60_000;
+      const runtime = new Runtime({
+        filename: ':memory:', demo: true, credentials: key => key,
+        transport: new Demo(), now: () => now,
+      });
+      t.after(() => runtime.close());
+      await runtime.manage({ op: 'register', key: 'MINT', guildId: '1' });
+      await runtime.manage({
+        op: 'save', bot: 1, title: 'Last', content: 'Test', channelId: '1',
+        roleId: '', time: start, days, offset,
+      });
+      await runtime.manage({ op: 'start', bot: 1 });
+      now = due + delay;
+      await runtime.tick();
+      await runtime.tick();
+      const { fault, reminders, history } = runtime.state();
+      assert.equal(fault, null);
+      assert.equal(reminders[0].due, null);
+      const expected = [[due, delay < 300_000 ? 'demo' : 'expired']];
+      if (start === previous) expected.push([due - 86_400_000, 'expired']);
+      assert.deepEqual(history.map(r => [r.due, r.status]), expected);
+    });
+  }
+});
