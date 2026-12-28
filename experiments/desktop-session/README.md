@@ -17,6 +17,18 @@ $kit = 'target/Cordette-v0.1.0-rc.3-windows-x64'
 
 この例では公開済みの RC3 に合わせてホームの確認を省き、デモの動作を確認します。続いて HIR・MIR・SSA・VM の各経路でデモを2回起動します。成功すると各経路の `Verified demo restart and shutdown` と最後に `Cordette demo smoke check passed.` が表示されます。
 
+## 保存した IR と VM でも試す
+
+IR 59・VM 52 の子プロセス通知に対応した開発版 Cerune では、末尾に `--include-images` を付けると、4 経路に `saved-ir` と `saved-vm` が加わります。上で設定した `$kit` を使います。
+
+```powershell
+& "$kit/runtime/node.exe" scripts/smoke.mjs $kit --session ../Cerune/target/debug/cerune.exe --include-images
+```
+
+テストは `project build` でデモのソースを含む IR と VM を一時フォルダーに保存します。`run-image` には起動時に同じプロジェクトの許可とデモ専用の子プロセス設定を渡します。`--allow-stdin` でテストからの開始・再起動の指示と入力の終了を受け取ります。テスト終了時に一時フォルダーを削除します。
+
+## 各経路で確認すること
+
 | 操作 | 確認する結果 |
 | --- | --- |
 | アプリが標準入力に `DEMO` と改行を書き、先頭行を待つ | 20秒以内にループバックの接続先が届く。上限は改行を含む80バイト |

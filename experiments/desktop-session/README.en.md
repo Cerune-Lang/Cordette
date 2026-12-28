@@ -17,6 +17,18 @@ $kit = 'target/Cordette-v0.1.0-rc.3-windows-x64'
 
 The example uses the published RC3 kit, so the driver skips the Home checks and tests the demo. It then starts the demo twice per route. Look for `Verified demo restart and shutdown` for HIR, MIR, SSA and VM, followed by `Cordette demo smoke check passed.`
 
+## Also run the saved IR and VM programs
+
+With a development build of Cerune that supports child process notifications in IR 59 and VM 52, append `--include-images` to add `saved-ir` and `saved-vm` to the four routes. Use the same `$kit` as above.
+
+```powershell
+& "$kit/runtime/node.exe" scripts/smoke.mjs $kit --session ../Cerune/target/debug/cerune.exe --include-images
+```
+
+The driver uses `project build` to save IR and VM images with the demo source in a temporary directory. At launch, it passes the same project permissions and demo-only process configuration to `run-image`. The `--allow-stdin` option lets the program receive the start and restart commands and detect EOF. The driver removes the temporary directory when the test ends.
+
+## Checks for each route
+
 | Action | Expected result |
 | --- | --- |
 | The app writes `DEMO` and LF, then waits for the first line | The loopback address arrives within 20 seconds in at most 80 bytes including LF |
