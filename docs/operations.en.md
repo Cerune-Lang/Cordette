@@ -2,9 +2,20 @@
 
 [日本語](operations.ja.md) · [Quick start](../README.en.md)
 
+[Download](#choose-a-launcher) · [Set up a bot](#register-your-first-bot) · [First message](#send-one-reminder) · [Common tasks](#manage-reminders) · [Troubleshooting](#troubleshooting)
+
 ## Choose a launcher
 
 On the [v0.1.0-rc.8](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.8) release page, check the filenames and SHA-256 checksums. The packages include Cerune and Node.js. The controls are in Japanese.
+
+**Check your download.** The Windows MSI and Cordette.exe are unsigned. Check the version and publisher page at `github.com/Cerune-Lang/Cordette`. Compare the SHA-256 checksum calculated from your download with the line for that filename in [SHA256SUMS](https://github.com/Cerune-Lang/Cordette/releases/download/v0.1.0-rc.8/SHA256SUMS) from the same release. Run the appropriate command in the download folder.
+
+| System | Check the installer |
+| --- | --- |
+| Windows PowerShell | `Get-FileHash -Algorithm SHA256 .\Cordette-v0.1.0-rc.8-windows-x64.msi` |
+| Ubuntu terminal | `sha256sum Cordette-v0.1.0-rc.8-linux-x64.deb` |
+
+Compare all 64 characters, ignoring letter case. A match checks that the file agrees with the download listed on the release page. If you have doubts about the source or see an unfamiliar warning, pause and verify the source with your system protections enabled.
 
 | Platform | Open Home | Exit |
 | --- | --- | --- |
@@ -16,14 +27,57 @@ On Ubuntu and in portable editions, open the private URL from the terminal in yo
 
 ## Register your first bot
 
-1. Get permission to use a test server and channel. [Create a Discord app](https://docs.discord.com/developers/quick-start/getting-started) and obtain its token from the **Bot** page in the Developer Portal.
-2. On Home choose **最初の Bot を登録** (register your first bot), then **Bot を管理** (manage bots). Windows also offers **Bot を管理** in the toolbar. Confirm the switch and select **予約を開く** (open reminders) if prompted. Cordette generates and stores the key for a new database. If you already have data and need a key, see [Open existing data](#open-existing-data).
-3. On the management screen choose **最初の Bot を登録** → **トークンを入力** (enter token). Paste the token only in the masked native window that opens in response. Cordette contacts Discord over HTTPS to show the bot name, ID and servers. Verify the identity before continuing.
-4. If the server is missing, expand **Bot をサーバーに招待**. Open the invite link in a browser. It requests the `bot` scope. Check that it starts with `https://discord.com/oauth2/authorize`, then review the bot, server and requested permissions. After inviting the bot, return to Cordette and select **一覧を更新** to refresh.
-5. Select a server under **参加中のサーバー**, then choose **投稿権限を確認**. Posting in text or announcement channels requires View Channel and Send Messages. Cordette shows the channels and roles returned by Discord. If a channel is missing, ask the administrator to check View Channel.
-6. Choose **停止中で登録** to register the bot in a stopped state. If the two-minute setup window expires, start again with the token check. Create a one-time reminder in a test channel. Confirm the message, recipients and next date before choosing **起動する** to start delivery. Choose **投稿先を更新** after changing permissions or channels.
+You can try the [demo without a bot](../README.en.md#try-the-demo-without-a-bot) first. The following steps enable real Discord posts.
+
+### Prepare Discord
+
+1. Get permission to use a test server and channel. The [server owner or someone with Manage Server](https://support.discord.com/hc/en-us/articles/21334461140375-Using-Apps-on-Discord) can invite the bot.
+2. Sign in to the [Discord Developer Portal](https://discord.com/developers/applications). Choose **New Application**, give it a name and create it, or open an existing app. Check that **Guild Install** is enabled under **Installation**.
+3. Get a token from [Bot → Token](https://docs.discord.com/developers/quick-start/getting-started). This secret lets software act as your bot. **Reset Token** issues a new token and revokes the old one. For a bot already in use, update its [connection settings](#manage-connections) too.
+
+**Keep these private.** Paste the token only in Cordette’s dedicated input dialog. The management URL gives access to the controls on this computer. The storage key unlocks reminders and history. Keep all three out of chats, screenshots and support requests.
 
 Use an opt-in role for notifications. Review the [Discord Developer Policy](https://support-dev.discord.com/hc/en-us/articles/8563934450327-Discord-Developer-Policy) and [Developer Terms](https://support-dev.discord.com/hc/en-us/articles/8562894815383-Discord-Developer-Terms-of-Service). Link your privacy policy from the Developer Portal and your server. Cover the information you collect, purpose, recipients, retention, contact and deletion process.
+
+### Register in Cordette
+
+![The first bot setup dialog with Bot を管理 in the lower right](images/setup.png)
+
+1. On Home choose **最初の Bot を登録** (register your first bot), then **Bot を管理** (manage bots). Windows also offers **Bot を管理** in the toolbar. Confirm the switch and select **予約を開く** (open reminders) if prompted. Cordette generates and stores the key for a new database. If you already have data and need a key, see [Open existing data](#open-existing-data).
+2. On the management screen choose **最初の Bot を登録** → **トークンを入力** (enter token). Paste the token only in the masked native window that opens in response. Cordette contacts Discord over HTTPS to show the bot name, ID and servers. Verify the identity before continuing.
+3. If your server is missing, copy **招待リンク** under **Bot をサーバーに招待** (invite the bot) into a browser. Verify the domain `discord.com` and the path `/oauth2/authorize`. The link uses the `bot` scope. Confirm the intended bot and server and grant the permissions to view channels and send messages. Back in Cordette, choose **一覧を更新** (refresh).
+4. Select a server under **参加中のサーバー**, then choose **投稿権限を確認**. Posting in text or announcement channels requires View Channel and Send Messages. Cordette shows the channels and roles returned by Discord. If a channel is missing, ask the administrator to check View Channel.
+5. When the channel shows **投稿可能** (can post), choose **停止中で登録** (register stopped). If two minutes have passed since the connection check, start again at token entry.
+
+## Send one reminder
+
+1. Select the test server and bot. Choose **＋ 最初の予約を作る** (create first reminder). Once you have a reminder, this becomes **＋ 予約を作る**.
+2. Choose **チャンネル** (channel). Leave **通知するロール** (role to mention) at **通知なし** (none). Enter “Test” in **予約名（管理用）** (internal name) and “Testing a scheduled message” in **投稿するメッセージ** (message).
+3. Set **開始日時** (start) five minutes ahead. Check **タイムゾーン** (time zone), leave **繰り返し** (repeat) at **一度だけ** (once) and select **予約を保存** (save). Confirm the destination and next time on the list.
+4. Choose **起動する** (start) and leave the bot **稼働中** (running). The **送信履歴** (history) tab appears once there is an entry. Look for **送信済み** (sent) and the message ID. Check the actual text in Discord. Choose **停止する** (stop) when finished.
+
+![Demo reminder editor with channel, date, time and repeat options](images/editor.png)
+
+## Manage reminders
+
+| Goal | Steps |
+| --- | --- |
+| Post daily or on selected days | Set **繰り返し** to **毎日** (daily) or **曜日を選択** (choose days). Monday through Friday are selected initially. For Friday only, clear Monday through Thursday and check the next date. |
+| Change a message | Edit or delete it in **予約一覧**. Pick a calendar date to see the next occurrence of each reminder in Japan time. You can enter times in Japan time or UTC. |
+| Notify a role | Choose one mentionable role whose members opted in under **通知するロール**. Use **投稿先を更新** after changes to channels or permissions. |
+| Pause | **停止する** stops new sends. Processing also pauses when the computer sleeps or the app exits. Check [what happens on resume](#delivery-and-recovery). |
+| Resume at sign-in | Choose startup and bot resume options under [アプリ設定](#choose-what-happens-at-sign-in). [Settings screen](images/settings.png) |
+| Move to a new computer | Stop all bots, wait for pending operations and [back up reminders and the storage key](#create-a-backup). Register the tokens on the new computer. |
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| The app will not open | Check your OS and the x64 filename. On Windows check the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) and try opening an existing window from the tray or Start. For portable editions extract the entire archive. |
+| The token will not save | Cordette uses Windows Credential Manager or Ubuntu Secret Service. On Ubuntu check for `libsecret-tools`, `zenity` and an unlocked keyring. |
+| Missing server or channel | Verify the bot and invitation, then select **一覧を更新**. Check View Channel and Send Messages. After registration select **投稿先を更新** to refresh destinations. |
+| No post at the scheduled time | Check the running status, next time, time zone and [delivery history](#delivery-and-recovery). For **結果不明** (unknown outcome), check Discord before scheduling another message to avoid duplicates. |
+| Token revoked | Update the token under [接続設定](#manage-connections). |
 
 ## Manage connections
 
