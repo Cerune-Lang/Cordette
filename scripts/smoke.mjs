@@ -1,5 +1,5 @@
 // Run with the extracted kit's own Node and Cerune, without live credentials.
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { request } from 'node:http';
 import { fileURLToPath } from 'node:url';
@@ -49,7 +49,7 @@ function localRequest(port, path, signal, key, data) {
 }
 
 // Optional Windows development test. Only the demo server runs inside the kit.
-async function verifySessions(root, home, compiler) {
+async function verifySessions(root, home, compiler, includeImages) {
   check(process.platform === 'win32');
   const project = fileURLToPath(new URL('../experiments/desktop-session/', import.meta.url));
   const env = {};
@@ -64,13 +64,33 @@ async function verifySessions(root, home, compiler) {
       directory: root, environment: Object.entries(env) }],
   }), { flag: 'wx' });
 
-  for (const route of ['hir', 'mir', 'ssa', 'vm']) {
-    stage = 'project run ' + route;
+  const options = { cwd: project, env, windowsHide: true };
+  const routes = ['hir', 'mir', 'ssa', 'vm'].map(route => [route, [
+    'project', 'run', 'demo', '--manifest', 'Cerune.toml', '--allow-read', '.', '--route', route,
+  ]]);
+  if (includeImages) {
+    for (const format of ['ir', 'vm']) {
+      stage = 'project build ' + format;
+      const image = join(home, 'demo.' + format);
+      const build = spawnSync(compiler, [
+        'project', 'build', format, 'demo', '--manifest', 'Cerune.toml', '--allow-read', '.',
+        '--include-sources', '-o', image,
+      ], { ...options, stdio: 'ignore', timeout: 30000 });
+      check(!build.error && build.status === 0);
+      // Keep stdin free for demo-test, restart and EOF. The image carries no grant.
+      routes.push(['saved-' + format, [
+        'run-image', format, image, '--allow-stdin', '--manifest', 'Cerune.toml', '--target', 'demo',
+      ]]);
+    }
+  }
+
+  for (const [route, args] of routes) {
+    stage = 'session launch ' + route;
     const child = spawn(compiler, [
-      'project', 'run', 'demo', '--manifest', 'Cerune.toml', '--allow-read', '.', '--route', route,
+      ...args,
       '--permissions-sha256', '3d409c10a94f2c3e58eaabe84df6e7926077674214f0a8a19ca7b01b35437d34',
       '--process-config', config,
-    ], { cwd: project, env, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
+    ], { ...options, stdio: ['pipe', 'pipe', 'pipe'] });
     const done = new Promise(resolve => {
       child.once('close', resolve);
       child.once('error', () => resolve(-1));
@@ -203,7 +223,7 @@ async function verifyServer(root, node, env, mode) {
   }
 }
 
-async function verify(root, home, compiler) {
+async function verify(root, home, compiler, includeImages) {
   stage = 'bundled runtime';
   const suffix = process.platform === 'win32' ? '.exe' : '';
   const binary = name => join(root, 'runtime', name + suffix);
@@ -264,7 +284,7 @@ async function verify(root, home, compiler) {
     }
   }
 
-  if (compiler) await verifySessions(root, home, compiler);
+  if (compiler) await verifySessions(root, home, compiler, includeImages);
   stage = 'offline storage';
   for (const folder of [home, root]) {
     const files = await readdir(folder, { recursive: true });
@@ -277,11 +297,15 @@ try {
   stage = 'Node debug settings';
   check(!process.env.NODE_DEBUG && !process.env.NODE_DEBUG_NATIVE);
   stage = 'arguments';
-  const probe = process.argv.length === 5 && process.argv[3] === '--session' && process.argv[4];
-  check((process.argv.length === 3 || probe) && process.argv[2].length > 0);
+  const [kit, mode, compiler, option, ...extra] = process.argv.slice(2);
+  check(kit && extra.length === 0);
+  if (mode !== undefined) {
+    check(mode === '--session' && compiler && !compiler.startsWith('--'));
+    check(option === undefined || option === '--include-images');
+  }
   const home = await mkdtemp(join(tmpdir(), 'cordette-smoke-'));
   try {
-    await verify(resolve(process.argv[2]), home, probe && resolve(probe));
+    await verify(resolve(kit), home, compiler && resolve(compiler), option === '--include-images');
   } finally {
     await rm(home, { recursive: true, force: true, maxRetries: 3 });
   }
