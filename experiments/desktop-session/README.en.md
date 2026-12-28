@@ -4,6 +4,24 @@
 
 In RC4, [Cordette.exe](../../windows/Cordette.cs) opens Home on Windows. Choose **デモを試す** to load fictional bots and reminders. In this experiment, a [Cerune app](src/demo.ceru) sends `DEMO` to start the demo directly. The [test driver](../../scripts/smoke.mjs) reads the fictional reminders and requests a restart.
 
+## Test cleanup without a server
+
+On Windows with Node.js 24 or later and a development build of Cerune, run this from the Cordette root. You can do this before downloading the kit.
+
+```powershell
+node experiments/desktop-session/check-cleanup.mjs ../Cerune/target/debug/cerune.exe
+```
+
+The [test child](check-cleanup.mjs) writes a synthetic notification to a pipe and waits for EOF. The test exercises HIR, MIR, SSA, VM, saved IR and saved VM.
+
+| Notification and command | What the app does |
+| --- | --- |
+| Valid notification and a restart request | Close the first child's input and collect its result before starting another child |
+| Valid notification followed by EOF before the restart request | Close the first child's input, collect the result and exit |
+| Invalid UTF-8, address, port, key length or character, or EOF before LF | Withhold the notification, close input, request cancellation and collect the result |
+
+The [demo's `serve` function](src/demo.ceru) waits for completion with `wait` and collects the result once with `poll`. If the child finishes before cancellation the state is `Ready`. If cancellation wins it is `Cancelled`. The test checks for one `process.take` with `discarded` set to `false` per ticket. It also compares output with and without tracing for rejected notifications and early EOF.
+
 ## Run on Windows
 
 1. Download the [RC3 Windows ZIP](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.3). Check it against `SHA256SUMS` on the same page and extract it under `target`.

@@ -9,43 +9,117 @@ import "std:task" as task;
 
 import "receipt.ceru" as receipt;
 
-fn serve(restart: bool) -> bool {
-    child: = process::Request {
-        target: "demo", arguments: array_copy(["server.mjs", "--desktop"]),
-        stdin: text::to_bytes("DEMO\n"), stdout_limit: 128, stderr_limit: 4096, timeout_ms: 30000,
-    };
-    ticket: = session::start(child, 80, 20000);
-    if ticket.id == 0u64 { return false; }
-    line: = session::wait_line(ticket.id);
-    if (line.state != task::State::Ready {}) { return false; }
-    text::FromUtf8::Ok { text: address } = text::try_from_utf8(line.bytes) else { return false; };
-    if !text::starts_with(address, "http://127.0.0.1:") { return false; }
+// Forward only the same loopback URL that the driver accepts.
+fn valid_address(url: string) -> bool {
+    prefix: = "http://127.0.0.1:";
+    if !text::starts_with(url, prefix) {
+        return false;
+    }
+    start: = byte_len(prefix);
+    // A four- or five-digit port followed by "/#" and 43 base64url bytes.
+    separator: = byte_len(url) - 43 - 2;
+    if separator < start + 4 || separator > start + 5 {
+        return false;
+    }
+    if url[start] == "0"[0] || url[separator] != "/"[0] || url[separator + 1] != "#"[0] {
+        return false;
+    }
+    mut port: = 0;
+    for (mut i: = start; i < separator; i = i + 1) {
+        digit: = i64(url[i]) - i64("0"[0]);
+        if digit < 0 || digit > 9 {
+            return false;
+        }
+        port = port * 10 + digit;
+    }
+    if port < 1024 || port > 65535 {
+        return false;
+    }
+    for (mut i: = separator + 2; i < byte_len(url); i = i + 1) {
+        b: = url[i];
+        if (b >= "0"[0] && b <= "9"[0]) || (b >= "A"[0] && b <= "Z"[0]) || (b >= "a"[0] && b <= "z"[0]) || b == "-"[0] || b == "_"[0] {
+            continue;
+        }
+        return false;
+    }
+    return true;
+}
 
-    // Replace only the line terminator. The driver checks the port and fragment.
+fn notify(borrow bytes: [u8]) -> bool {
+    text::FromUtf8::Ok { text: address } = text::try_from_utf8_slice(borrow bytes) else {
+        return false;
+    };
     mut end: = byte_len(address) - 1;
-    if address[end - 1] == 13u8 { end = end - 1; }
-    opt::Option::<string>::Some { value: url } = text::slice(address, 0, end) else { return false; };
+    if end < 0 || address[end] != 10u8 {
+        return false;
+    }
+    if end > 0 && address[end - 1] == 13u8 {
+        end = end - 1;
+    }
+    opt::Option::<string>::Some { value: url } = text::slice(address, 0, end) else {
+        return false;
+    };
+    if !valid_address(url) {
+        return false;
+    }
     print(url);
     flush();
-    // Even an early EOF needs an orderly shutdown of the running demo.
-    mut expected: bool = false;
+    return true;
+}
+
+fn command_matches(restart: bool) -> bool {
     match io::read_line(16) {
-        io::ReadLine::Line { text: command } => { expected = restart && command == "restart\n"; },
-        io::ReadLine::End {} => { expected = !restart; },
+        io::ReadLine::Line { text: command } => {
+            return restart && command == "restart\n";
+        },
+        io::ReadLine::End {} => {
+            return !restart;
+        },
     }
+}
+
+fn serve(restart: bool) -> bool {
+    child: = process::Request { target: "demo", arguments: array_copy(["server.mjs", "--desktop"]), stdin: text::to_bytes("DEMO\n"), stdout_limit: 128, stderr_limit: 4096, timeout_ms: 30000, };
+    ticket: = session::start(child, 80, 20000);
+    if ticket.id == 0u64 {
+        return false;
+    }
+    line: = session::wait_line(ticket.id);
+    announced: = (line.state == task::State::Ready {}) && notify(borrow line.bytes);
+    expected: = announced && command_matches(restart);
+
+    // Always finish this ticket before deciding whether to start another demo.
     closed: = session::close_stdin(ticket.id);
-    if (closed != task::State::Pending {} && closed != task::State::Ready {}) { return false; }
-    if (jobs::wait(ticket.id) != task::State::Ready {}) { return false; }
-    task::Poll::<process::Outcome>::Ready { value: out } = jobs::poll(ticket.id) else { return false; };
-    if !expected || !receipt::acknowledged(out, line.bytes) { return false; }
-    process::Cleanup::Complete { termination_requested: requested } = out.report.cleanup else { return false; };
+    orderly: = closed == task::State::Pending {} || closed == task::State::Ready {};
+    if !announced || !orderly {
+        cancellation: = jobs::cancel(ticket.id);
+    }
+    finished: = jobs::wait(ticket.id);
+    if (finished != task::State::Ready {} && finished != task::State::Cancelled {}) {
+        return false;
+    }
+    task::Poll::<process::Outcome>::Ready { value: out } = jobs::poll(ticket.id) else {
+        return false;
+    };
+    if !orderly || !expected || !receipt::acknowledged(out, line.bytes) {
+        return false;
+    }
+    process::Cleanup::Complete { termination_requested: requested } = out.report.cleanup else {
+        return false;
+    };
     print(requested);
     flush();
     return true;
 }
 
 fn main() -> void {
-    io::ReadLine::Line { text: command } = io::read_line(16) else { return; };
-    if command != "demo-test\n" { return; }
-    if serve(true) && serve(false) { print("closed"); }
+    io::ReadLine::Line { text: command } = io::read_line(16) else {
+        return;
+    };
+    if command != "demo-test\n" {
+        return;
+    }
+    if serve(true) && serve(false) {
+        print("closed");
+    }
 }

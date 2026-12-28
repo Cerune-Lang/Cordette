@@ -4,6 +4,24 @@
 
 RC4 の Windows アプリは [Cordette.exe](../../windows/Cordette.cs) がホームを開き、「デモを試す」を押すと架空の Bot と予約が表示されます。この試験では [Cerune のアプリ](src/demo.ceru) が `DEMO` を送ってデモを直接起動します。[テスト](../../scripts/smoke.mjs) は架空の予約を読み、デモの再起動を依頼します。
 
+## サーバーを起動せずに終了処理を試す
+
+Windows の Node.js 24 以降と開発版 Cerune があれば、配布キットの準備前に試せます。Cordette のルートで実行してください。
+
+```powershell
+node experiments/desktop-session/check-cleanup.mjs ../Cerune/target/debug/cerune.exe
+```
+
+[試験用の子プロセス](check-cleanup.mjs)はパイプに架空の通知を書き、入力の終わりを待ちます。HIR・MIR・SSA・VM と保存した IR・VM の計6経路で、次の例を試します。
+
+| 通知と指示 | アプリが行う操作 |
+| --- | --- |
+| 正しい通知と再起動の指示 | 最初の子の入力を閉じ、終了結果を受け取ってから次の子を起動する |
+| 正しい通知のあと、再起動の指示より先に入力が終了 | 最初の子の入力を閉じ、終了結果を受け取って終了する |
+| 不正な UTF-8、接続先、ポート、キーの長さや文字、改行前の終了 | 通知を伏せたまま入力を閉じ、取消を求め、終了結果を受け取る |
+
+[デモの `serve`](src/demo.ceru) は `wait` で終了を確かめ、`poll` で結果を1回だけ受け取ります。取消よりも先に終了した場合は `Ready`、取消が先なら `Cancelled` です。試験は受付番号ごとに `process.take` が1回、`discarded` が `false` になったことを確認します。通知の異常や指示前の入力終了では、記録の有無による表示も比べます。
+
 ## Windows で試す
 
 1. [RC3 の Windows ZIP](https://github.com/Cerune-Lang/Cordette/releases/tag/v0.1.0-rc.3) をダウンロードし、同じページの `SHA256SUMS` と照合して `target` に展開します。
