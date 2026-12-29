@@ -284,6 +284,31 @@ test('resume rechecks delivery order and posts once per pass after advancing an 
   ]);
 });
 
+test('resume clears an expired backlog before the oldest current reminder times out', async t => {
+  const f = profile(t,true);
+  const today = due + 86400000;
+  await f.register();
+  await f.act('save',1,{...reminder,days:127});
+  await f.act('save',1,{...reminder,time:'2030-01-01T12:01'});
+  await f.act('save',1,{...reminder,time:'2030-01-02T11:59',content:'Earlier'});
+  await f.act('start');
+  await f.restart();
+  t.mock.timers.setTime(today + 4*60000 - 1);
+  await f.manager.resume();
+  await f.manager.tick();
+  assert.deepEqual(f.discord.send.mock.calls.map(c => c.arguments[1].content),['Earlier']);
+  t.mock.timers.tick(5000);
+  await f.manager.tick();
+  await f.restart();
+  await f.manager.resume();
+  await f.manager.tick();
+  assert.deepEqual(f.manager.state().history.map(h => [h.due,h.status]), [
+    [today,'sent'],[today-60000,'sent'],[due+60000,'expired'],[due,'expired']
+  ]);
+  assert.equal(f.discord.send.mock.callCount(),2);
+  assert.equal(f.manager.state().reminders.find(r=>r.days===127).due,today+86400000);
+});
+
 test('uncertain posts are never replayed and notifications contain only new result categories', async t => {
   const f = profile(t,true);
   await f.register();

@@ -19,6 +19,11 @@ function exercise() {
   const reminders=bots.map(({id})=>({
     bot:id, id, title:'Example', channelId:'3', days:0, content:'Reminder', due:now+3600000
   }));
+  // Sunday 15:00 UTC is Monday 00:00 JST. The second bot stays on Sunday.
+  for (const [i,r] of reminders.entries()) {
+    const time=Date.UTC(2027,0,3,15)-i*60000;
+    Object.assign(r,{start:time/60000,due:time,offset:0,days:64});
+  }
   const state={now,managed:true,epoch:1,version:'test',restoring:true,bots,reminders,history:[]};
   const requests=[];
   window.fetch=async (url,options)=>{
@@ -64,12 +69,19 @@ function exercise() {
       el('accounts').querySelectorAll('.account')[index].click();
       check(status()===label && el('forget').hidden,'registration');
       checkEditingDisabled(true);
+      const card=el('cards').querySelector('article');
+      check(card.querySelector('.pill').textContent===(index?'毎週 日':'毎週 月'),'weekly-day');
+      check(card.querySelector('.when small').textContent===(index?'01/03':'01/04'),'weekly-date');
       check(!toggle.disabled && toggle.textContent.includes('停止する'),'stop-control');
       toggle.click();
       // The first cancellation leaves the other check running.
       await waitFor(()=>status()==='停止中' && toggle.disabled===(index===1),'cancel');
     }
     checkEditingDisabled(false);
+    el('cards').querySelector('button').click();
+    check(el('editor').open && el('time').value==='2027-01-03T15:00' &&
+      el('offset').value==='0' && el('week').querySelector('[aria-pressed=true]').textContent==='日','weekly-edit');
+    el('editor').close();
     check(toggle.textContent.includes('起動する'),'start-control');
     check(requests.join(',')==='stop-2,stop-1','requests');
     check(!pageError && el('grid').children.length>7,'render');

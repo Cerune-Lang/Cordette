@@ -71,8 +71,14 @@ const button = (text,click,cls) => {
 const iso = (epoch,offset=540) => new Date(epoch + offset*60000).toISOString().slice(0,16);
 const date = epoch => iso(epoch).slice(0,10);
 const stamp = epoch => iso(epoch).slice(5).replace('-', '/').replace('T',' ');
-const repeat = days => days === 0 ? '一度だけ' : days === 127 ? '毎日'
-  : '毎週 ' + weekdays.filter((_,i) => days & 1<<i).join('・');
+function repeat({days,start,offset}) {
+  if (days===0) return '一度だけ';
+  if (days===127) return '毎日';
+  // Cards and calendar dates use JST. The editor keeps the saved local days.
+  const tomorrow=start%1440 + 540 - offset >= 1440;
+  const mask=tomorrow ? (days<<1 & 127) | (days>>6) : days;
+  return '毎週 ' + weekdays.filter((_,i) => mask & 1<<i).join('・');
+}
 const bot = () => state.bots.find(b => b.id===current);
 function labelFor(items, item) {
   const showId=!state.demo || items.some(other=>other.id!==item.id && other.name===item.name);
@@ -292,7 +298,7 @@ function card(r,busy) {
   const meta=node('div',null,'meta');
   if (tab==='plans') {
     detail.append(node('p',r.content));
-    meta.append(node('span',repeat(r.days),'pill'),node('small','# '+channel(r.channelId)));
+    meta.append(node('span',repeat(r),'pill'),node('small','# '+channel(r.channelId)));
     if (r.roleId) meta.append(node('small','@'+destination(bot().roles.filter(a=>a.mentionable),r.roleId)));
     if (r.retryAt) meta.append(node('span','再試行待ち','pill caution'));
     meta.append(button('編集',()=>openEditor(r)),button('削除',()=>{
