@@ -68,9 +68,14 @@ const button = (text,click,cls) => {
   b.onclick = click;
   return b;
 };
-const iso = (epoch,offset=540) => new Date(epoch + offset*60000).toISOString().slice(0,16);
+const localTime = (epoch,offset=540) => new Date(epoch + offset*60000).toJSON();
+const iso = (epoch,offset) => localTime(epoch,offset).slice(0,16);
 const date = epoch => iso(epoch).slice(0,10);
-const stamp = epoch => iso(epoch).slice(5).replace('-', '/').replace('T',' ');
+const stamp = (epoch,seconds=false) => localTime(epoch)?.slice(5,seconds?19:16).replace('-', '/').replace('T',' ');
+function retryTime(epoch) {
+  const at=stamp(epoch,true);
+  return at ? '次の確認は '+at+' JST 以降' : '';
+}
 function repeat({days,start,offset}) {
   if (days===0) return '一度だけ';
   if (days===127) return '毎日';
@@ -245,7 +250,8 @@ function render() {
     item.append(node('span',[...a.bot.name][0],'avatar'),label);
     return item;
   }));
-  const plans=state.reminders.filter(r=>r.bot===current).length;
+  const reminders=state.reminders.filter(r=>r.bot===current);
+  const plans=reminders.length;
   const history=state.history.some(r=>r.bot===current);
   $('schedule').hidden=!plans && !history;
   $('log').hidden=!history;
@@ -265,10 +271,13 @@ function render() {
   $('status').className=b?.active ? 'pill good':'pill';
   $('status').hidden=!b;
   $('bot').textContent=b ? b.bot.name : '最初の Bot を登録しましょう';
-  const next=state.reminders.find(r=>r.bot===current && r.due);
+  // Once several reminders are eligible, the scheduler takes the oldest due first.
+  const readyAt=r=>Math.max(state.now,r.retryAt ?? r.due);
+  const [next]=reminders.filter(r=>r.due).sort((a,b)=>readyAt(a)-readyAt(b));
   $('next').textContent= b?.needsToken ? '「接続設定」からトークンを登録し直してください。' : !b ? 'デモ用の Bot を登録するか、デモを終了してホームに戻れます。' :
     !b.channels.length ? '投稿先がありません。Bot の権限を確認して更新してください。' :
     !plans ? '投稿先と日時を選び、届けたいメッセージを書きましょう。' :
+    next?.retryAt ? '再試行待ち　'+next.title+'　'+retryTime(next.retryAt) :
     next ? '次の予約　'+stamp(next.due)+'　'+next.title : '次の予約はまだありません。';
   if ($('schedule').hidden) {
     day='';
@@ -300,7 +309,11 @@ function card(r,busy) {
     detail.append(node('p',r.content));
     meta.append(node('span',repeat(r),'pill'),node('small','# '+channel(r.channelId)));
     if (r.roleId) meta.append(node('small','@'+destination(bot().roles.filter(a=>a.mentionable),r.roleId)));
-    if (r.retryAt) meta.append(node('span','再試行待ち','pill caution'));
+    if (r.retryAt) {
+      meta.append(node('span','再試行待ち','pill caution'));
+      const timing=retryTime(r.retryAt);
+      if (timing) meta.append(node('small',timing));
+    }
     meta.append(button('編集',()=>openEditor(r)),button('削除',()=>{
       if (confirm('「'+r.title+'」の予約を削除しますか？')) {
         change({op:'delete',bot:current,id:r.id,revision:r.revision},'予約を削除しました');
@@ -308,11 +321,11 @@ function card(r,busy) {
     }));
     if (busy) meta.querySelectorAll('button').forEach(el=>el.disabled=true);
   } else {
-    const labels={sent:'送信済み',demo:'デモ完了',expired:'期限切れ',waiting:'再試行待ち',cancelled:'送信前に停止',failed:'送信失敗',uncertain:'結果不明',sending:'送信中'};
+    const labels={sent:'送信済み',demo:'デモ完了',expired:'期限切れ',waiting:'利用制限で延期',cancelled:'送信前に停止',failed:'送信失敗',uncertain:'結果不明',sending:'送信中'};
     const ok=['sent','demo'].includes(r.status);
     meta.append(node('span',labels[r.status],'pill '+(ok?'good':'caution')),
-      node('small','# '+channel(r.channelId)+' · 処理 '+stamp(r.at)));
-    if (r.reason) detail.append(node('p',errorText(r.reason)));
+      node('small','# '+channel(r.channelId)+' · 処理 '+stamp(r.at,true)));
+    if (r.reason && r.status!=='waiting') detail.append(node('p',errorText(r.reason)));
     if (r.status==='uncertain') detail.append(node('p','再送前に Discord の投稿を確認してください。'));
     if (r.status==='sent') detail.append(node('p','投稿 ID　'+r.message));
   }
@@ -448,7 +461,8 @@ async function refresh() {
     const updated=await api();
     if (ticket!==generation || state!==previous) return;
     const changed=!state || JSON.stringify({...state,now:0})!==JSON.stringify({...updated,now:0})
-      || (!state.home && !updated.home && date(state.now)!==date(updated.now));
+      || (!state.home && !updated.home && date(state.now)!==date(updated.now))
+      || updated.reminders?.some(r=>(r.retryAt>state.now)!==(r.retryAt>updated.now));
     applyState(updated);
     if (changed || $('fault').textContent) render();
     if (!previous && state.locked && !state.reason && !state.resumeSession) unlock();
