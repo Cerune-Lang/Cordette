@@ -1,8 +1,29 @@
 import test from 'node:test';
+import { ChildProcess } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { nextMinute, localMinute } from '../lib/schedule.mjs';
 import { Demo, seed } from '../lib/demo.mjs';
 import { Runtime } from '../lib/runtime.mjs';
+
+// A short-lived scheduler may finish before the parent can write to the pipe.
+// Make the race deterministic by rejecting even an empty write after exit.
+test('a scheduler with no stdin payload only closes its input', async t => {
+  const spawn = ChildProcess.prototype.spawn;
+  let closed = false;
+  t.mock.method(ChildProcess.prototype, 'spawn', function (...args) {
+    const result = spawn.apply(this, args);
+    const input = this.stdin;
+    const end = input.end;
+    t.mock.method(input, 'end', function (data) {
+      closed = true;
+      if (data !== undefined) this.emit('error', new Error('pipe already closed'));
+      return end.call(this);
+    });
+    return result;
+  });
+  assert.equal(await nextMinute(60,60,1),5820);
+  assert.equal(closed,true);
+});
 
 test('published compiler computes the next weekday and the end of a one-shot', async () => {
   const after = localMinute('2030-05-08T15:00');
