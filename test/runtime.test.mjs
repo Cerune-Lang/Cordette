@@ -358,6 +358,64 @@ test('retry only after a confirmed rate limit, using the same nonce for this occ
   assert.deepEqual(runtime.state().history.map(h => h.status), ['sent', 'sent', 'waiting']);
 });
 
+test('an expired backlog never consumes an extra post after a rate limit', async t => {
+  const { runtime, clock, send } = await fixture(t);
+  await runtime.manage(save);
+  clock.answer = local+1;
+  const current = {...save,time:'2024-02-29T00:01'};
+  await runtime.manage(current);
+  await runtime.manage({...current,content:'Chapter two'});
+  await runtime.manage(start);
+  clock.answer = null;
+  clock.now = due+5*minute;
+  send.mock.mockImplementationOnce(() => {
+    throw Object.assign(new Error('slow down'), {code:'rate-limited', retryAfterMs:1000});
+  });
+  await runtime.tick();
+  assert.deepEqual(runtime.state().history.map(h=>h.status),['waiting','expired']);
+  assert.equal(send.mock.callCount(),1);
+  await runtime.tick();
+  assert.equal(send.mock.calls[1].arguments[1].content,'Chapter two');
+  clock.now += 1000;
+  await runtime.tick();
+  assert.equal(send.mock.calls[2].arguments[1].nonce,send.mock.calls[0].arguments[1].nonce);
+});
+
+test('other bots get a turn before one backlog uses up the delivery window', async t => {
+  const {runtime,clock,next,send} = await fixture(t);
+  await runtime.manage({op:'register',key:'B',guildId:'12'});
+  for (let i=0;i<3;i++) await runtime.manage({...save,days:127});
+  clock.answer = local+1440;
+  await runtime.manage({...save,bot:2,time:'2024-03-01T00:00'});
+  await runtime.manage(start);
+  await runtime.manage({...start,bot:2});
+  clock.now = due+(1440+5)*minute-2500;
+  next.mock.mockImplementation((after,start,days) => {
+    clock.now += 1000;
+    return days ? start + (after < start+1440 ? 1440 : 2880) : null;
+  });
+  await runtime.tick();
+  assert.equal(runtime.state().fault,null);
+  assert.deepEqual(send.mock.calls.map(c=>c.arguments[1].botId),['102']);
+  assert.equal(runtime.state().history.filter(h=>h.status==='sent').length,1);
+});
+
+test('a stale or non-advancing recovery calculation keeps the occurrence pending', async t => {
+  const {runtime,clock,next,send} = await ready(t,{days:127});
+  clock.now = due + 1450*minute;
+  next.mock.mockImplementationOnce(() => {
+    clock.now -= 10*minute;
+    return local+2880;
+  });
+  await runtime.tick();
+  assert.equal(runtime.state().reminders[0].due,due);
+  clock.answer = local;
+  await runtime.tick();
+  assert.equal(runtime.state().fault,'worker-error');
+  assert.deepEqual(runtime.state().history,[]);
+  assert.equal(send.mock.callCount(),0);
+});
+
 test('an expired reminder advances from the delivery cutoff without replaying missed days', async t => {
   const { runtime, clock, next, send } = await ready(t, { days: 127 });
   clock.now += (10 * 1440 + 8) * minute;
