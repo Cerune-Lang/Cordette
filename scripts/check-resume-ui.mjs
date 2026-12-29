@@ -83,6 +83,43 @@ function exercise() {
       el('offset').value==='0' && el('week').querySelector('[aria-pressed=true]').textContent==='日','weekly-edit');
     el('editor').close();
     check(toggle.textContent.includes('起動する'),'start-control');
+    // A rate limit postpones Sunday's 23:59 JST post until after midnight.
+    const r=reminders[0];
+    const due=Date.UTC(2027,0,3,14,59);
+    bots[0].active=true;
+    Object.assign(r,{start:due/60000,due,retryAt:due+61251});
+    state.now=due;
+    const attempt={bot:r.bot,reminder:r.id,channelId:r.channelId,title:r.title,due};
+    state.history=[{...attempt,id:1,at:due,status:'waiting',reason:'rate-limited'}];
+    await window.refresh();
+    const cards=el('cards');
+    const timing='次の確認は 01/04 00:00:01 JST 以降';
+    check(cards.querySelector('.when small').textContent==='01/03' &&
+      cards.querySelector('.when strong').textContent==='23:59','original-due');
+    check(cards.querySelector('.caution')?.textContent==='再試行待ち' &&
+      cards.textContent.includes(timing) && el('next').textContent.includes(timing),'retry-time');
+    reminders.push({...r,id:3,title:'Midnight',start:r.start+1,due:due+60000,retryAt:null});
+    state.now=due+60000;
+    await window.refresh();
+    check(el('next').textContent==='次の予約　01/04 00:00　Midnight','next-before-retry');
+    state.now=r.retryAt;
+    await window.refresh();
+    check(el('next').textContent.includes(timing),'oldest-eligible-retry');
+    reminders.pop();
+    el('log').click();
+    const postponed=()=>cards.querySelector('article:last-child .pill')?.textContent==='利用制限で延期' &&
+      !cards.textContent.includes('再試行待ち') && !cards.textContent.includes('もう一度操作');
+    check(postponed(),'postponed');
+
+    state.now=due+65000;
+    state.history.unshift({...attempt,id:2,at:state.now,status:'sent',message:'701'});
+    Object.assign(r,{due:due+7*86400000,retryAt:null});
+    await window.refresh();
+    check(postponed() && cards.querySelector('.pill').textContent==='送信済み' &&
+      cards.textContent.includes('投稿 ID　701') && cards.textContent.includes('処理 01/04 00:00:05'),'retry-sent');
+    el('plans').click();
+    check(!cards.querySelector('.caution') && !cards.textContent.includes(timing) &&
+      el('next').textContent==='次の予約　01/10 23:59　Example','retry-cleared');
     check(requests.join(',')==='stop-2,stop-1','requests');
     check(!pageError && el('grid').children.length>7,'render');
     document.body.dataset.check='passed';
@@ -115,8 +152,9 @@ try {
     'http://127.0.0.1:'+server.address().port+'/'
   ],{timeout:30000,windowsHide:true});
   const result=stdout.match(/<body\b[^>]* data-check="([a-z-]+)"/)?.[1];
-  if (result!=='passed') throw new Error('Resume controls failed at '+(result || 'page load'));
+  if (result!=='passed') throw new Error('Reminder UI failed at '+(result || 'page load'));
   console.log('Queued and checking registrations cancelled in order. Editing available after both stops.');
+  console.log('Retry time cleared after delivery. History retains the postponement and the receipt.');
 } finally {
   server.close();
   await rm(profile,{recursive:true,force:true,maxRetries:3});

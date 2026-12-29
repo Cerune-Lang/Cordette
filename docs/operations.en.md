@@ -183,20 +183,22 @@ Exiting the Windows app or pressing Ctrl+C in a terminal lets Cordette record pe
 
 **Resuming in the development version** — For a repeating reminder, Cordette checks the current five-minute window even when the stored date is older. Suppose a daily noon reminder was waiting for a retry yesterday. At 12:02 today, Cordette records yesterday’s attempt as expired and sends today’s reminder with a new nonce. At 12:05, the next eligible date is tomorrow at noon. After recording an expired occurrence, Cordette gives other registrations a turn, then checks the next candidate in the same pass. Each registration gets at most one send attempt per pass, starting with its earliest eligible reminder.
 
+**Checking retries in the development version** — Suppose Discord rate-limits a post scheduled for 23:59 JST on 3 January. **予約一覧** (reminders) shows the original date and time with **再試行待ち** (retry pending). **次の確認は 01/04 00:00:01 JST 以降** means that the running bot can check again from 00:00:01 JST on 4 January. The occurrence expires five minutes after its original scheduled time. Once the post succeeds, the pending label disappears. **送信履歴** (delivery history) keeps both **利用制限で延期** (postponed by a rate limit) and **送信済み** (sent), each with its own processing time.
+
 After a connection loss, open **送信履歴** (delivery history). A network error before posting appears as **送信失敗**. If the app exits after sending a request but before recording its receipt, look for **結果不明** the next time you open reminders.
 
 | History | Interpretation and action |
 | --- | --- |
 | 送信済み | Discord returned a message ID. Check it in the history. |
 | 送信前に停止 | Stopped during preflight. The occurrence remains eligible on restart until it expires. |
-| 再試行待ち | Wait for the [rate limit](https://docs.discord.com/developers/topics/rate-limits) and retry with the same nonce. |
+| 利用制限で延期 (再試行待ち in rc.8) | Discord returned a [rate limit](https://docs.discord.com/developers/topics/rate-limits) with a wait time. Cordette uses the same nonce when retrying this occurrence. |
 | 期限切れ | A delay of five minutes or more skips the missed post and computes the next date. |
 | 結果不明 | Power loss, a timeout or another failure left delivery uncertain. Check the channel before scheduling a replacement. |
 | 送信失敗 | Check the destination and permissions. Recurring reminders retain their next date. Edit a one-time reminder to reschedule. |
 
 The [Discord client](../adapters/discord/client.mjs) checks the bot, server, [effective permissions](https://docs.discord.com/developers/topics/permissions) and role before posting to a text or announcement channel. Select up to one mentionable role in the editor. Broadcast, user and role mentions in the message body cause a validation error.
 
-SQLite records the next date and the attempt in one transaction before the POST. [Discord's nonce check](https://docs.discord.com/developers/resources/message#create-message) covers a limited window. An uncertain delivery requires manual review.
+SQLite records the next date and the attempt in one transaction before the POST. [Discord's nonce check](https://docs.discord.com/developers/resources/message#create-message) covers a limited window. An uncertain delivery requires manual review. The history shows the latest 200 entries, including postponements due to rate limits.
 
 ### Data used before posting
 
