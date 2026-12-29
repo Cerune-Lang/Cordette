@@ -63,7 +63,7 @@ Use an opt-in role for notifications. Review the [Discord Developer Policy](http
 | Goal | Steps |
 | --- | --- |
 | Post daily or on selected days | Set **繰り返し** to **毎日** (daily) or **曜日を選択** (choose days). Monday through Friday are selected initially. For Friday only, clear Monday through Thursday and check the next date. |
-| Change a message | Edit or delete it in **予約一覧**. Pick a calendar date to see the next occurrence of each reminder in Japan time. You can enter times in Japan time or UTC. |
+| Change a message | Edit or delete it in **予約一覧**. Pick a calendar date to see the next occurrence of each reminder in Japan time. The development version also shows weekdays in Japan time. For Sunday 15:00 UTC, the list shows Monday 00:00 and the editor keeps Sunday 15:00 UTC. |
 | Notify a role | Choose one mentionable role whose members opted in under **通知するロール**. Use **投稿先を更新** after changes to channels or permissions. |
 | Pause | **停止する** stops new sends. Processing also pauses when the computer sleeps or the app exits. Check [what happens on resume](#delivery-and-recovery). |
 | Resume at sign-in | Choose startup and bot resume options under [アプリ設定](#choose-what-happens-at-sign-in). [Settings screen](images/settings.png) |
@@ -181,7 +181,7 @@ Exiting the Windows app or pressing Ctrl+C in a terminal lets Cordette record pe
 
 **Last supported time.** You can schedule up to 23:59 on 31 December 2099 in the selected time zone (Japan time or UTC). In rc.8, processing that reminder after midnight can stall while looking up the next occurrence. In the development build the last occurrence is eligible until just before 00:04 on 1 January. At 00:04 it expires. In either case there is no further occurrence.
 
-**Resuming in the development version** — For a repeating reminder, Cordette checks the current five-minute window even when the stored date is older. Suppose a daily noon reminder was waiting for a retry yesterday. At 12:02 today, Cordette records yesterday’s attempt as expired and sends today’s reminder with a new nonce. At 12:05, the next eligible date is tomorrow at noon. When multiple reminders are ready, Cordette posts one at a time in order of scheduled time.
+**Resuming in the development version** — For a repeating reminder, Cordette checks the current five-minute window even when the stored date is older. Suppose a daily noon reminder was waiting for a retry yesterday. At 12:02 today, Cordette records yesterday’s attempt as expired and sends today’s reminder with a new nonce. At 12:05, the next eligible date is tomorrow at noon. After recording an expired occurrence, Cordette gives other registrations a turn, then checks the next candidate in the same pass. Each registration gets at most one send attempt per pass, starting with its earliest eligible reminder.
 
 After a connection loss, open **送信履歴** (delivery history). A network error before posting appears as **送信失敗**. If the app exits after sending a request but before recording its receipt, look for **結果不明** the next time you open reminders.
 
